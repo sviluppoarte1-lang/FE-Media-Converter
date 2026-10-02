@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as path;
 import 'package:video_converter_pro/l10n/app_localizations.dart';
+import 'package:video_converter_pro/services/python_env_setup_service.dart';
 
 class ModelsManagerService {
   static const String prefsKeyDRUNetSkipped = 'drunet_download_skipped';
@@ -82,17 +83,20 @@ class ModelsManagerService {
     return null;
   }
 
-  static String get _venvPath => path.join(_getScriptsDirectory(), 'venv');
   static String get _defaultModelsDir => _getDefaultModelsDir();
 
   static String get _downloadDrunetScriptPath =>
       path.join(_getScriptsDirectory(), 'download_drunet_model.py');
 
-  /// Get Python executable path (prefer venv if available)
+  /// Get Python executable path (user venv first, then legacy bundled venv).
   static Future<String> getPythonExecutable() async {
-    final venvPython = File(path.join(_venvPath, 'bin', 'python3'));
-    if (await venvPython.exists()) {
-      return venvPython.absolute.path;
+    final userPy = File(PythonEnvSetupService.userVenvPython);
+    if (await userPy.exists()) {
+      return userPy.absolute.path;
+    }
+    final legacy = PythonEnvSetupService.getLegacyVenvPython();
+    if (legacy != null) {
+      return legacy;
     }
     return 'python3';
   }

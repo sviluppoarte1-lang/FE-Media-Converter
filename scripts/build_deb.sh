@@ -147,8 +147,7 @@ Description: $APP_DESCRIPTION
  durante dpkg install.
  .
  Include metadati AppStream per GNOME Software (descrizione estesa e funzionalità).
-Depends: libgtk-3-0, libglib2.0-0, ffmpeg, python3, python3-pip
-Recommends: python3-venv
+Depends: libgtk-3-0, libglib2.0-0, ffmpeg, python3, python3-venv, python3-pip
 Section: video
 Priority: optional
 Homepage: https://github.com/sviluppoarte1-lang/Fe-Media-Converter

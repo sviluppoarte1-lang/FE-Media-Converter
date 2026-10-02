@@ -1209,7 +1209,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get drunetEnvPanelTitle => 'Installer / réparer DRUNet';
 
   @override
-  String get drunetEnvPanelDesc => 'Crée scripts/python/venv et installe NumPy et OpenCV. À utiliser si le débruitage IA échoue à cause de paquets Python manquants.';
+  String get drunetEnvPanelDesc => 'Crée un environnement virtuel Python par utilisateur et installe NumPy et OpenCV. À utiliser si le débruitage IA échoue à cause de paquets Python manquants.';
 
   @override
   String get drunetInstallRepairButton => 'Installer / réparer l’environnement';

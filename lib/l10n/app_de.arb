@@ -346,7 +346,7 @@
   "drunetInstallingDeps": "DRUNet: Python-Abhängigkeiten werden installiert...",
   "drunetDepsInstalled": "DRUNet: Abhängigkeiten installiert, fortfahren...",
   "drunetEnvPanelTitle": "DRUNet installieren / reparieren",
-  "drunetEnvPanelDesc": "Erstellt scripts/python/venv und installiert NumPy und OpenCV. Nutzen, wenn KI-Entrauschen wegen fehlender Python-Pakete fehlschlägt.",
+  "drunetEnvPanelDesc": "Erstellt eine benutzereigene virtuelle Python-Umgebung und installiert NumPy und OpenCV. Nutzen, wenn KI-Entrauschen wegen fehlender Python-Pakete fehlschlägt.",
   "drunetInstallRepairButton": "Umgebung installieren / reparieren",
   "drunetRefreshEnvStatus": "Status prüfen",
   "drunetEnvCheckingStatus": "Wird geprüft…",

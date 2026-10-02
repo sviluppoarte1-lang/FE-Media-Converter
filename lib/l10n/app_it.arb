@@ -346,7 +346,7 @@
   "drunetInstallingDeps": "DRUNet: installazione dipendenze Python...",
   "drunetDepsInstalled": "DRUNet: dipendenze installate, continuo...",
   "drunetEnvPanelTitle": "Installa / ripara DRUNet",
-  "drunetEnvPanelDesc": "Crea scripts/python/venv e installa NumPy e OpenCV. Usalo se il denoise IA fallisce per pacchetti Python mancanti.",
+  "drunetEnvPanelDesc": "Crea un ambiente virtuale Python per utente e installa NumPy e OpenCV. Usalo se il denoise IA fallisce per pacchetti Python mancanti.",
   "drunetInstallRepairButton": "Installa / ripara ambiente",
   "drunetRefreshEnvStatus": "Verifica stato",
   "drunetEnvCheckingStatus": "Verifica in corso…",

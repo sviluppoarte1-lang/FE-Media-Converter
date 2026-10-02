@@ -85,7 +85,10 @@ Install `video-converter-pro_*_amd64.deb` from the releases page. Everything
 is integrated under `/usr/share/video-converter-pro/` (bundled FFmpeg,
 DRUNet models, Python scripts); system dependencies are pulled in via apt.
 The optional Python environment (~900 MB with NumPy, OpenCV, ONNX Runtime,
-PySceneDetect) is created on first launch.
+PySceneDetect) is created on first launch in your home directory
+(`~/.local/share/fe-media-converter/python-venv`) — never under `/usr/share`,
+which a normal user cannot write to. It requires the `python3-venv` system
+package, pulled in automatically by the .deb (`Depends: python3-venv`).
 
 ## Build from source
 

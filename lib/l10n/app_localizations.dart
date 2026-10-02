@@ -2374,7 +2374,7 @@ abstract class AppLocalizations {
   /// No description provided for @drunetEnvPanelDesc.
   ///
   /// In en, this message translates to:
-  /// **'Creates scripts/python/venv and installs NumPy and OpenCV. Use this if AI denoising fails due to missing Python packages.'**
+  /// **'Creates a per-user Python virtual environment and installs NumPy and OpenCV. Use this if AI denoising fails due to missing Python packages.'**
   String get drunetEnvPanelDesc;
 
   /// No description provided for @drunetInstallRepairButton.

@@ -18,11 +18,13 @@ class _PythonEnvSetupDialogState extends State<PythonEnvSetupDialog> {
   int? _exitCode;
   final List<String> _logLines = [];
   static const int _maxLogLines = 40;
+  String? _venvDir;
 
   Future<void> _onInstall() async {
     setState(() {
       _running = true;
       _finished = false;
+      _venvDir = PythonEnvSetupService.getUserVenvDir();
       _logLines.clear();
     });
 
@@ -70,6 +72,13 @@ class _PythonEnvSetupDialogState extends State<PythonEnvSetupDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final missingVenvPkg = _finished &&
+        !_success &&
+        PythonEnvSetupService.logMentionsMissingVenvPackage(_logLines);
+    final permissionIssue = _finished &&
+        !_success &&
+        !missingVenvPkg &&
+        PythonEnvSetupService.logMentionsPermission(_logLines);
 
     return AlertDialog(
       title: Text(l10n.pythonSetupTitle),
@@ -81,6 +90,16 @@ class _PythonEnvSetupDialogState extends State<PythonEnvSetupDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!_finished) Text(l10n.pythonSetupIntro),
+              if (_running && _venvDir != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _venvDir!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                    fontSize: 11,
+                  ),
+                ),
+              ],
               if (_running) ...[
                 const SizedBox(height: 16),
                 const LinearProgressIndicator(),
@@ -117,6 +136,26 @@ class _PythonEnvSetupDialogState extends State<PythonEnvSetupDialog> {
                     color: _success ? theme.colorScheme.primary : theme.colorScheme.error,
                   ),
                 ),
+                if (missingVenvPkg) ...[
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    'sudo apt update && sudo apt install python3-venv python3-pip',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+                if (permissionIssue && _venvDir != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _venvDir!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

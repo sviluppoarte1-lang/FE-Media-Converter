@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:path/path.dart' as path;
 import 'package:video_converter_pro/utils/app_log.dart';
+import 'package:video_converter_pro/services/python_env_setup_service.dart';
 
 class SceneDetectionService {
   /// Get app installation directory (project root or /usr/share/video-converter-pro).
@@ -35,16 +36,21 @@ class SceneDetectionService {
   }
   
   static String get _scriptPath => path.join(_getScriptsDirectory(), 'scene_detector.py');
-  static String get _venvPath => path.join(_getScriptsDirectory(), 'venv');
   
-  /// Get Python executable path (prefer venv if available)
+  /// Get Python executable path (user venv first, then legacy bundled venv).
   static Future<String> _getPythonExecutable() async {
-    // Check for virtual environment first
-    final venvPython = File(path.join(_venvPath, 'bin', 'python3'));
-    if (await venvPython.exists()) {
-      return venvPython.absolute.path;
+    // Preferred per-user venv (writable, created by the first-run setup).
+    final userPy = File(PythonEnvSetupService.userVenvPython);
+    if (await userPy.exists()) {
+      return userPy.absolute.path;
     }
-    
+
+    // Legacy venv next to the scripts (e.g. old root-owned deb install).
+    final legacy = PythonEnvSetupService.getLegacyVenvPython();
+    if (legacy != null) {
+      return legacy;
+    }
+
     // Fallback to system python3
     return 'python3';
   }

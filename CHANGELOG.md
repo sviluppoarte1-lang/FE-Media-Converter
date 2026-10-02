@@ -5,6 +5,16 @@ Version numbers refer to `pubspec.yaml` / `snapcraft.yaml`.
 
 ## Unreleased
 
+- Fix .deb first-launch Python setup failing with "ensurepip is not
+  available" / permission errors: the venv is now created per-user at
+  `~/.local/share/fe-media-converter/python-venv` instead of root-owned
+  `/usr/share/video-converter-pro/scripts/python/venv`; `python3-venv`
+  moved from `Recommends` to `Depends`; `setup_python_env.sh` pre-checks
+  `ensurepip` and writability with actionable errors (distinct exit codes);
+  DRUNet / scene / models services prefer the user venv with legacy fallback;
+  the setup dialog shows the venv path and the
+  `sudo apt install python3-venv python3-pip` hint on failure.
+
 - Removed ~300 emoji from log strings and comments across `lib/`; UI title
   and media-type icons no longer depend on emoji glyphs (Material Icons now).
 - Removed dead code: `PixelQualityAnalyzer`, `VapourSynthIntegration`.
