@@ -4,6 +4,8 @@ import 'dart:async';
 import 'package:video_converter_pro/models/audio_filters.dart';
 import 'package:video_converter_pro/l10n/app_localizations.dart';
 import 'package:video_converter_pro/services/ffmpeg_service.dart';
+import 'package:video_converter_pro/utils/app_log.dart';
+import 'package:video_converter_pro/utils/ffmpeg_paths.dart';
 
 class AudioFiltersPanel extends StatefulWidget {
   final AudioFilters filters;
@@ -608,7 +610,7 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
           previewFile.path,
         ];
 
-        final process = await Process.run('ffmpeg', command);
+        final process = await Process.run(FFmpegPaths.ffmpegPath, command);
         
         if (process.exitCode == 0 && previewFile.existsSync()) {
           _originalPreviewPath = previewFile.path;
@@ -636,7 +638,7 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
     if (_originalPreviewPath == null) return;
     
     try {
-      final process = await Process.run('ffprobe', [
+      final process = await Process.run(FFmpegPaths.ffprobePath, [
         '-v', 'error',
         '-show_entries', 'format=duration',
         '-of', 'default=noprint_wrappers=1:nokey=1',
@@ -683,7 +685,7 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
       }
       command.add(_originalPreviewPath!);
       
-      _originalPlayerProcess = await Process.start('ffplay', command);
+      _originalPlayerProcess = await Process.start(FFmpegPaths.ffplayPath, command);
       
       if (!mounted) {
         _stopOriginalPlayback();
@@ -841,7 +843,9 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
       if (_modifiedPreviewPath != null && _modifiedPreviewPath != widget.inputFilePath) {
         try {
           File(_modifiedPreviewPath!).deleteSync();
-        } catch (e) {}
+        } catch (e) {
+          appLog('[AudioFiltersPanel] Impossibile eliminare preview modificata: $e');
+        }
       }
 
       final tempDir = Directory.systemTemp;
@@ -859,7 +863,7 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
 
       command.addAll(['-c:a', 'libmp3lame', '-b:a', '192k', previewFile.path]);
 
-      final process = await Process.run('ffmpeg', command);
+      final process = await Process.run(FFmpegPaths.ffmpegPath, command);
       
       if (process.exitCode == 0 && previewFile.existsSync() && mounted) {
         setState(() {
@@ -883,7 +887,7 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
     if (_modifiedPreviewPath == null) return;
     
     try {
-      final process = await Process.run('ffprobe', [
+      final process = await Process.run(FFmpegPaths.ffprobePath, [
         '-v', 'error',
         '-show_entries', 'format=duration',
         '-of', 'default=noprint_wrappers=1:nokey=1',
@@ -930,7 +934,7 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
       }
       command.add(_modifiedPreviewPath!);
       
-      _modifiedPlayerProcess = await Process.start('ffplay', command);
+      _modifiedPlayerProcess = await Process.start(FFmpegPaths.ffplayPath, command);
       
       if (!mounted) {
         _stopModifiedPlayback();
@@ -1060,12 +1064,16 @@ class _AudioFiltersPanelState extends State<AudioFiltersPanel> {
     if (_originalPreviewPath != null && _originalPreviewPath != widget.inputFilePath) {
       try {
         File(_originalPreviewPath!).deleteSync();
-      } catch (e) {}
+      } catch (e) {
+        appLog('[AudioFiltersPanel] Errore eliminando preview originale: $e');
+      }
     }
     if (_modifiedPreviewPath != null && _modifiedPreviewPath != widget.inputFilePath) {
       try {
         File(_modifiedPreviewPath!).deleteSync();
-      } catch (e) {}
+      } catch (e) {
+        appLog('[AudioFiltersPanel] Errore eliminando preview modificata: $e');
+      }
     }
   }
 

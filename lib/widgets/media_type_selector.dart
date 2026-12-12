@@ -65,7 +65,7 @@ class _MediaTypeCard extends StatelessWidget {
     return Card(
       elevation: isSelected ? 4 : 1,
       color: isSelected
-      ? _getColorForType(type).withOpacity(0.1)
+      ? _getColorForType(type).withValues(alpha: 0.1)
       : Theme.of(context).cardColor,
       child: InkWell(
         onTap: onTap,

@@ -4,10 +4,13 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:provider/provider.dart';
 import 'package:video_converter_pro/models/conversion_task.dart';
+import 'package:video_converter_pro/models/frame_export.dart';
 import 'package:video_converter_pro/models/media_type.dart';
+import 'package:video_converter_pro/models/trim_settings.dart';
 import 'package:video_converter_pro/models/video_filters.dart';
 import 'package:video_converter_pro/models/audio_filters.dart';
 import 'package:video_converter_pro/models/image_filters.dart';
+import 'package:video_converter_pro/models/watermark_settings.dart';
 import 'package:video_converter_pro/providers/conversion_provider.dart';
 import 'package:video_converter_pro/providers/settings_provider.dart';
 import 'package:video_converter_pro/widgets/conversion_queue.dart';
@@ -19,10 +22,14 @@ import 'package:video_converter_pro/widgets/audio_filters_panel.dart';
 import 'package:video_converter_pro/widgets/image_filters_panel.dart';
 import 'package:video_converter_pro/widgets/file_drop_target.dart';
 import 'package:video_converter_pro/widgets/models_manager_panel.dart';
+import 'package:video_converter_pro/widgets/trim_panel.dart';
+import 'package:video_converter_pro/widgets/watermark_panel.dart';
+import 'package:video_converter_pro/widgets/frames_gif_panel.dart';
 import 'package:video_converter_pro/l10n/app_localizations.dart';
 import 'package:video_converter_pro/providers/language_provider.dart';
 import 'package:video_converter_pro/screens/user_guide_screen.dart';
 import 'package:video_converter_pro/utils/app_log.dart';
+import 'package:video_converter_pro/utils/output_naming.dart';
 import 'package:video_converter_pro/utils/snap_environment.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -32,6 +39,11 @@ class ConversionStateProvider with ChangeNotifier {
   VideoFilters _currentVideoFilters = VideoFilters.maximumQualityDefaults();
   AudioFilters _currentAudioFilters = AudioFilters();
   ImageFilters _currentImageFilters = ImageFilters();
+  ConversionMode _selectedMode = ConversionMode.convert;
+  TrimSettings _currentTrim = const TrimSettings();
+  WatermarkSettings _currentWatermark = const WatermarkSettings();
+  FrameExtractionSettings _currentFrameSettings = const FrameExtractionSettings();
+  GifSettings _currentGifSettings = const GifSettings();
   SettingsProvider? _settingsProvider;
 
   List<String> get selectedFiles => _selectedFiles;
@@ -39,6 +51,11 @@ class ConversionStateProvider with ChangeNotifier {
   VideoFilters get currentVideoFilters => _currentVideoFilters;
   AudioFilters get currentAudioFilters => _currentAudioFilters;
   ImageFilters get currentImageFilters => _currentImageFilters;
+  ConversionMode get selectedMode => _selectedMode;
+  TrimSettings get currentTrim => _currentTrim;
+  WatermarkSettings get currentWatermark => _currentWatermark;
+  FrameExtractionSettings get currentFrameSettings => _currentFrameSettings;
+  GifSettings get currentGifSettings => _currentGifSettings;
 
   void setSettingsProvider(SettingsProvider provider) {
     _settingsProvider = provider;
@@ -100,6 +117,31 @@ class ConversionStateProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  void setSelectedMode(ConversionMode mode) {
+    _selectedMode = mode;
+    notifyListeners();
+  }
+
+  void setTrim(TrimSettings trim) {
+    _currentTrim = trim;
+    notifyListeners();
+  }
+
+  void setWatermark(WatermarkSettings watermark) {
+    _currentWatermark = watermark;
+    notifyListeners();
+  }
+
+  void setFrameSettings(FrameExtractionSettings settings) {
+    _currentFrameSettings = settings;
+    notifyListeners();
+  }
+
+  void setGifSettings(GifSettings settings) {
+    _currentGifSettings = settings;
+    notifyListeners();
+  }
+
   void clearSelectedFiles() {
     _selectedFiles.clear();
     notifyListeners();
@@ -116,6 +158,11 @@ class ConversionStateProvider with ChangeNotifier {
     _currentVideoFilters = VideoFilters.maximumQualityDefaults();
     _currentAudioFilters = AudioFilters();
     _currentImageFilters = ImageFilters();
+    _selectedMode = ConversionMode.convert;
+    _currentTrim = const TrimSettings();
+    _currentWatermark = const WatermarkSettings();
+    _currentFrameSettings = const FrameExtractionSettings();
+    _currentGifSettings = const GifSettings();
     notifyListeners();
   }
 }
@@ -457,16 +504,91 @@ class _ConversionTabState extends State<_ConversionTab> {
                     const SizedBox(height: 16),
                   
                   if (conversionState.selectedMediaType == MediaType.video) ...[
-                    VideoFiltersPanel(
-                      filters: conversionState.currentVideoFilters,
-                      onFiltersChanged: (newFilters) {
-                        conversionState.setVideoFilters(newFilters);
-                      },
-                      inputFilePath: conversionState.selectedFiles.isNotEmpty ? conversionState.selectedFiles.first : null,
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.conversionModeLabel,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            SegmentedButton<ConversionMode>(
+                              showSelectedIcon: false,
+                              style: SegmentedButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              segments: [
+                                ButtonSegment(
+                                  value: ConversionMode.convert,
+                                  icon: const Icon(Icons.swap_horiz, size: 18),
+                                  label: Text(l10n.modeConvert, style: const TextStyle(fontSize: 12)),
+                                ),
+                                ButtonSegment(
+                                  value: ConversionMode.extractFrames,
+                                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                                  label: Text(l10n.modeExtractFrames, style: const TextStyle(fontSize: 12)),
+                                ),
+                                ButtonSegment(
+                                  value: ConversionMode.makeGif,
+                                  icon: const Icon(Icons.gif_box_outlined, size: 18),
+                                  label: Text(l10n.modeMakeGif, style: const TextStyle(fontSize: 12)),
+                                ),
+                              ],
+                              selected: {conversionState.selectedMode},
+                              onSelectionChanged: (set) {
+                                final mode = set.firstOrNull;
+                                if (mode != null) conversionState.setSelectedMode(mode);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 16),
+
+                    TrimPanel(
+                      trim: conversionState.currentTrim,
+                      onTrimChanged: conversionState.setTrim,
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (conversionState.selectedMode == ConversionMode.convert) ...[
+                      VideoFiltersPanel(
+                        filters: conversionState.currentVideoFilters,
+                        onFiltersChanged: (newFilters) {
+                          conversionState.setVideoFilters(newFilters);
+                        },
+                        inputFilePath: conversionState.selectedFiles.isNotEmpty ? conversionState.selectedFiles.first : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      WatermarkPanel(
+                        watermark: conversionState.currentWatermark,
+                        onWatermarkChanged: conversionState.setWatermark,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    if (conversionState.selectedMode == ConversionMode.extractFrames) ...[
+                      FrameExtractionPanel(
+                        settings: conversionState.currentFrameSettings,
+                        onChanged: conversionState.setFrameSettings,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    if (conversionState.selectedMode == ConversionMode.makeGif) ...[
+                      GifPanel(
+                        settings: conversionState.currentGifSettings,
+                        onChanged: conversionState.setGifSettings,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                   ],
-                  
+
                   if (conversionState.selectedMediaType == MediaType.video || conversionState.selectedMediaType == MediaType.audio) ...[
                     AudioFiltersPanel(
                       filters: conversionState.currentAudioFilters,
@@ -750,8 +872,14 @@ class _ConversionTabState extends State<_ConversionTab> {
 
     final filesCount = conversionState.selectedFiles.length;
 
+    final isVideo = conversionState.selectedMediaType == MediaType.video;
+
     for (final filePath in conversionState.selectedFiles) {
-      final outputPath = _getOutputPath(filePath, _getFormatForMediaType(settingsProvider, conversionState.selectedMediaType));
+      final outputPath = _getOutputPath(
+        filePath,
+        _getFormatForMediaType(settingsProvider, conversionState.selectedMediaType),
+        mode: conversionState.selectedMode,
+      );
 
       final task = ConversionTask(
         inputPath: filePath,
@@ -769,7 +897,12 @@ class _ConversionTabState extends State<_ConversionTab> {
         videoFilters: conversionState.currentVideoFilters,
         audioFilters: conversionState.currentAudioFilters,
         imageFilters: conversionState.currentImageFilters,
-        extractAudioFromVideo: conversionState.selectedMediaType == MediaType.video && settingsProvider.extractAudioFromVideo,
+        extractAudioFromVideo: isVideo && settingsProvider.extractAudioFromVideo,
+        mode: conversionState.selectedMode,
+        trim: isVideo ? conversionState.currentTrim : null,
+        watermark: isVideo ? conversionState.currentWatermark : null,
+        frameExtraction: conversionState.currentFrameSettings,
+        gif: conversionState.currentGifSettings,
       );
 
       conversionProvider.addToQueue(task);
@@ -802,16 +935,28 @@ class _ConversionTabState extends State<_ConversionTab> {
     }
   }
 
-  String _getOutputPath(String inputPath, String format) {
+  String _getOutputPath(String inputPath, String format, {ConversionMode mode = ConversionMode.convert}) {
     final settingsProvider = context.read<SettingsProvider>();
+    // Nome base senza estensione del file sorgente.
     final pathWithoutExtension = inputPath.replaceAll(RegExp(r'\.[^\.]+$'), '');
-    final fileName = '${pathWithoutExtension.split('/').last}_converted.$format';
-    
+    final directory = inputPath.split('/').sublist(0, inputPath.split('/').length - 1).join('/');
+
+    String fileName;
+    if (mode == ConversionMode.extractFrames) {
+      // Per l'estrazione frame outputPath è la cartella di destinazione.
+      fileName = pathWithoutExtension.split('/').last + '_frames';
+    } else {
+      final targetExt = mode == ConversionMode.makeGif ? 'gif' : format;
+      fileName = OutputNamer.buildOutputFileName(
+        pattern: settingsProvider.outputNamingPattern,
+        inputPath: inputPath,
+        targetExtension: targetExt,
+      );
+    }
+
     if (settingsProvider.outputFolder.isNotEmpty) {
       return '${settingsProvider.outputFolder}/$fileName';
     } else {
-      final directory = inputPath.split('/').sublist(0, inputPath.split('/').length - 1).join('/');
-      
       // In snap strict confinement, we can only write to $HOME (via home plug).
       // If the input file is outside $HOME, fallback to $HOME.
       if (SnapEnvironment.isRunningInSnap) {
@@ -820,7 +965,7 @@ class _ConversionTabState extends State<_ConversionTab> {
           return '$home/$fileName';
         }
       }
-      
+
       return '$directory/$fileName';
     }
   }
@@ -942,6 +1087,94 @@ class _SettingsDialogContent extends StatefulWidget {
 }
 
 class __SettingsDialogContentState extends State<_SettingsDialogContent> {
+  late final TextEditingController _namingController;
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = context.read<SettingsProvider>();
+    _namingController = TextEditingController(text: provider.outputNamingPattern);
+  }
+
+  @override
+  void dispose() {
+    _namingController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveNamingPattern(String value) async {
+    final provider = context.read<SettingsProvider>();
+    await provider.setOutputNamingPattern(value);
+  }
+
+  Future<void> _showSavePresetDialog(BuildContext context, SettingsProvider settingsProvider) async {
+    final l10n = AppLocalizations.of(context)!;
+    final conversionState = context.read<ConversionStateProvider>();
+
+    final nameController = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.savePresetTitle),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: l10n.presetNameLabel,
+            hintText: l10n.presetNameHint,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final name = nameController.text.trim();
+              if (name.isEmpty) return;
+              settingsProvider.savePreset(name, <String, dynamic>{
+                'videoFilters': conversionState.currentVideoFilters.toMap(),
+                'audioFilters': conversionState.currentAudioFilters.toMap(),
+                'imageFilters': conversionState.currentImageFilters.toMap(),
+                'videoQuality': settingsProvider.videoQuality,
+              });
+              Navigator.of(dialogContext).pop(true);
+            },
+            child: Text(l10n.save),
+          ),
+        ],
+      ),
+    );
+
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.presetSavedMessage)),
+      );
+    }
+  }
+
+  void _applyPreset(Map<String, dynamic> preset, SettingsProvider settingsProvider) {
+    final conversionState = context.read<ConversionStateProvider>();
+
+    try {
+      final videoMap = preset['videoFilters'];
+      if (videoMap is Map) {
+        conversionState.setVideoFilters(VideoFilters.fromMap(Map<String, dynamic>.from(videoMap)));
+      }
+      final audioMap = preset['audioFilters'];
+      if (audioMap is Map) {
+        conversionState.setAudioFilters(AudioFilters.fromMap(Map<String, dynamic>.from(audioMap)));
+      }
+      final imageMap = preset['imageFilters'];
+      if (imageMap is Map) {
+        conversionState.setImageFilters(ImageFilters.fromMap(Map<String, dynamic>.from(imageMap)));
+      }
+    } catch (e) {
+      appLog('Failed to apply preset: $e');
+    }
+  }
+
   void _showLanguageChangeDialog(BuildContext context, String newLanguage, SettingsProvider settingsProvider) {
     final l10n = AppLocalizations.of(context)!;
     final isItalian = Localizations.localeOf(context).languageCode == 'it';
@@ -1113,6 +1346,92 @@ class __SettingsDialogContentState extends State<_SettingsDialogContent> {
           ),
           
           const ModelsManagerPanel(),
+
+          // Denominazione automatica output
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.outputNamingTitle,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _namingController,
+                    onChanged: _saveNamingPattern,
+                    decoration: InputDecoration(
+                      labelText: l10n.outputNamingLabel,
+                      hintText: '{name}_converted',
+                      border: const OutlineInputBorder(),
+                      helperText: l10n.outputNamingTokensHelp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Preset salvati
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.presetsTitle,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        tooltip: l10n.savePresetTitle,
+                        onPressed: () => _showSavePresetDialog(context, settingsProvider),
+                      ),
+                    ],
+                  ),
+                  if (settingsProvider.savedPresets.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: Text(
+                        l10n.presetsEmptyMessage,
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    )
+                  else
+                    ...settingsProvider.savedPresets.map((preset) {
+                      final name = preset['name']?.toString() ?? '';
+                      return ListTile(
+                        dense: true,
+                        title: Text(name),
+                        subtitle: Text(l10n.applyPresetAction),
+                        leading: const Icon(Icons.bookmark_border),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                          tooltip: l10n.delete,
+                          onPressed: () async {
+                            await settingsProvider.deletePreset(name);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l10n.presetDeletedMessage)),
+                              );
+                            }
+                          },
+                        ),
+                        onTap: () => _applyPreset(preset, settingsProvider),
+                      );
+                    }),
+                ],
+              ),
+            ),
+          ),
 
           Card(
             margin: const EdgeInsets.all(8),

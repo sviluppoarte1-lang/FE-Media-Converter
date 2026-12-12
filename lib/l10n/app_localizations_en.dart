@@ -1283,4 +1283,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enableDRUNet => 'Enable DRUNet (images)';
+
+  @override
+  String get conversionModeLabel => 'Output mode';
+  @override
+  String get modeConvert => 'Convert';
+  @override
+  String get modeExtractFrames => 'Extract frames';
+  @override
+  String get modeMakeGif => 'Make GIF';
+  @override
+  String get trimSectionTitle => 'Trim & segment';
+  @override
+  String get trimStartLabel => 'Start time (HH:MM:SS)';
+  @override
+  String get trimEndLabel => 'End time (HH:MM:SS)';
+  @override
+  String get trimTimecodeHelp => 'Use HH:MM:SS or MM:SS. Leave blank to use the whole file.';
+  @override
+  String get trimLosslessLabel => 'Lossless copy (no re-encode)';
+  @override
+  String get trimLosslessSubtitle => 'Only available if the stream can be copied directly. May not work with some codecs.';
+  @override
+  String get framesSectionTitle => 'Frame extraction';
+  @override
+  String get framesPrefixLabel => 'Filename prefix (e.g. frame_)';
+  @override
+  String get framesMaxLabel => 'Maximum number of frames';
+  @override
+  String get framesIntervalLabel => 'Interval between frames (seconds)';
+  @override
+  String get framesSceneDetectionLabel => 'Scene change detection';
+  @override
+  String get framesSceneDetectionSubtitle => 'Use scene cuts instead of a fixed interval to pick keyframes.';
+  @override
+  String get gifSectionTitle => 'GIF creation';
+  @override
+  String get gifStartLabel => 'Start time (HH:MM:SS)';
+  @override
+  String get gifEndLabel => 'End time (HH:MM:SS)';
+  @override
+  String get gifFpsLabel => 'Frame rate (fps)';
+  @override
+  String get gifWidthLabel => 'Width in pixels (e.g. 480)';
+  @override
+  String get watermarkSectionTitle => 'Watermark';
+  @override
+  String get watermarkSelectFile => 'Select watermark file...';
+  @override
+  String get watermarkPositionLabel => 'Position';
+  @override
+  String get watermarkOpacityLabel => 'Opacity (0-1)';
+  @override
+  String get watermarkScaleLabel => 'Scale (relative to video width)';
+  @override
+  String get posTopLeft => 'Top left';
+  @override
+  String get posTopRight => 'Top right';
+  @override
+  String get posBottomLeft => 'Bottom left';
+  @override
+  String get posBottomRight => 'Bottom right';
+  @override
+  String get posCenter => 'Center';
+  @override
+  String get savePresetTitle => 'Save preset';
+  @override
+  String get presetNameLabel => 'Preset name';
+  @override
+  String get presetNameHint => 'e.g. My custom settings';
+  @override
+  String get presetSavedMessage => 'Preset saved.';
+  @override
+  String get presetDeletedMessage => 'Preset deleted.';
+  @override
+  String get applyPresetAction => 'Tap to apply';
+  @override
+  String get presetsTitle => 'Saved presets';
+  @override
+  String get presetsEmptyMessage => 'No presets saved yet.';
+  @override
+  String get outputNamingTitle => 'Output file naming';
+  @override
+  String get outputNamingLabel => 'Naming pattern';
+  @override
+  String get outputNamingTokensHelp => 'Available tokens: {name} filename, {ext} extension, {date} date, {time} time.';
+  @override
+  String get save => 'Save';
+  @override
+  String get delete => 'Delete';
 }

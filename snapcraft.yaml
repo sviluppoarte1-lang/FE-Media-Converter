@@ -51,6 +51,10 @@ parts:
   bundled-assets:
     plugin: nil
     source: .
+    # NB: la versione degli asset bundlati NON è quella dell'app (vedi pubspec.yaml).
+    # Sono FFmpeg + modello DRUNet precompilati, indipendenti dalla release.
+    # Al momento esiste solo bundled-assets-v2.0.5 su GitHub; quando ne verrà
+    # pubblicata una nuova, aggiorna ambo le righe qui sotto con il tag corretto.
     override-build: |
       BUNDLED_URL="https://github.com/sviluppoarte1-lang/FE-Media-Converter/releases/download/bundled-assets-v2.0.5/bundled-assets-v2.0.5.tar.gz"
       curl -L -o /tmp/bundled.tar.gz "$BUNDLED_URL"

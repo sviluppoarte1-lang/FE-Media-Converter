@@ -104,7 +104,6 @@ class DRUNetService {
         return {'success': false, 'error': 'setup_python_env.sh not found'};
       }
       onProgress?.call('start');
-      await Process.run('chmod', ['+x', _setupScriptPath]);
       final r = await Process.run('bash', [_setupScriptPath]);
       if (r.exitCode != 0) {
         return {
@@ -146,9 +145,6 @@ class DRUNetService {
           'error': 'DRUNet script not found. Please ensure Python dependencies are installed.'
         };
       }
-      
-      // Make script executable
-      await Process.run('chmod', ['+x', _scriptPath]);
       
       final pythonExe = await _getPythonExecutable();
       
@@ -268,7 +264,9 @@ class DRUNetService {
       final proc = await Process.run(pythonExe, args);
       try {
         await work.delete(recursive: true);
-      } catch (_) {}
+      } catch (e) {
+        appLog('[DrRunet] Errore pulendo directory di lavoro: $e');
+      }
       if (proc.exitCode != 0) {
         return {
           'success': false,
@@ -535,7 +533,9 @@ class DRUNetService {
         try {
           pyJson = json.decode(t) as Map<String, dynamic>;
           break;
-        } catch (_) {}
+        } catch (_) {
+          // Riga non JSON: continua la scansione (è il parsing atteso).
+        }
       }
       if (pyJson == null || pyJson['success'] != true) {
         return {
@@ -645,7 +645,9 @@ class DRUNetService {
       if (workDir != null) {
         try {
           if (workDir.existsSync()) await workDir.delete(recursive: true);
-        } catch (_) {}
+        } catch (e) {
+          appLog('[DrRunet] Errore pulendo directory di lavoro: $e');
+        }
       }
     }
   }
@@ -688,8 +690,6 @@ class DRUNetService {
           'error': 'DRUNet script not found. Please ensure Python dependencies are installed.'
         };
       }
-
-      await Process.run('chmod', ['+x', _scriptPath]);
 
       final pythonExe = await _getPythonExecutable();
 
@@ -798,7 +798,9 @@ class DRUNetService {
       final proc = await Process.run(pythonExe, args);
       try {
         await work.delete(recursive: true);
-      } catch (_) {}
+      } catch (e) {
+        appLog('[DrRunet] Errore pulendo directory di lavoro: $e');
+      }
       if (proc.exitCode != 0) {
         return {
           'success': false,
@@ -973,7 +975,9 @@ class DRUNetService {
         try {
           pyJson = json.decode(t) as Map<String, dynamic>;
           break;
-        } catch (_) {}
+        } catch (_) {
+          // Riga non JSON: continua la scansione (è il parsing atteso).
+        }
       }
       if (pyJson == null || pyJson['success'] != true) {
         return {
@@ -1062,7 +1066,9 @@ class DRUNetService {
       if (workDir != null) {
         try {
           if (workDir.existsSync()) await workDir.delete(recursive: true);
-        } catch (_) {}
+        } catch (e) {
+          appLog('[DrRunet] Errore pulendo directory di lavoro: $e');
+        }
       }
     }
   }

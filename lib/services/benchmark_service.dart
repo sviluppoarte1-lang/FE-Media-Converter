@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:video_converter_pro/utils/app_log.dart';
 import 'package:video_converter_pro/utils/ffmpeg_paths.dart';
 
 class BenchmarkService {
@@ -195,7 +196,10 @@ class BenchmarkService {
         final s = nvidia.stdout.toString().trim();
         if (s.isNotEmpty) return 'nvidia:$s';
       }
-    } catch (_) {}
+    } catch (e) {
+      // Tool assente/non disponibile: atteso, resta 'unknown'.
+      appLog('[Benchmark] Probe nvidia-smi fallita: $e');
+    }
 
     try {
       final rocm = await Process.run('rocm-smi', ['--showdriverversion']);
@@ -203,7 +207,10 @@ class BenchmarkService {
         final s = rocm.stdout.toString().trim();
         if (s.isNotEmpty) return 'amd:$s';
       }
-    } catch (_) {}
+    } catch (e) {
+      // Tool assente/non disponibile: atteso, resta 'unknown'.
+      appLog('[Benchmark] Probe rocm-smi fallita: $e');
+    }
 
     try {
       final vainfo = await Process.run('vainfo', []);
@@ -211,7 +218,10 @@ class BenchmarkService {
         final first = vainfo.stdout.toString().split('\n').first.trim();
         if (first.isNotEmpty) return 'vaapi:$first';
       }
-    } catch (_) {}
+    } catch (e) {
+      // Tool assente/non disponibile: atteso, resta 'unknown'.
+      appLog('[Benchmark] Probe vainfo fallita: $e');
+    }
 
     return 'unknown';
   }

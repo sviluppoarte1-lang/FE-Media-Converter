@@ -43,6 +43,8 @@ class SettingsProvider with ChangeNotifier {
   static const String _autoBenchmarkPresetKey = 'auto_benchmark_preset';
   static const String _benchmarkHistoryKey = 'benchmark_history';
   static const String _benchmarkSignatureKey = 'benchmark_signature';
+  static const String _outputNamingPatternKey = 'output_naming_pattern';
+  static const String _savedPresetsKey = 'saved_presets';
 
   String _outputFolder = '';
   String _modelsDirectory = ''; // Directory per i modelli (VRT, DRUNet, ecc.)
@@ -69,6 +71,8 @@ class SettingsProvider with ChangeNotifier {
   String _benchmarkPhase = '';
   String _lastBenchmarkSignature = '';
   List<Map<String, dynamic>> _benchmarkHistory = <Map<String, dynamic>>[];
+  String _outputNamingPattern = '{name}_converted';
+  List<Map<String, dynamic>> _savedPresets = <Map<String, dynamic>>[];
 
   // Getters
   String get outputFolder => _outputFolder;
@@ -96,6 +100,9 @@ class SettingsProvider with ChangeNotifier {
   String get benchmarkPhase => _benchmarkPhase;
   List<Map<String, dynamic>> get benchmarkHistory =>
       List<Map<String, dynamic>>.unmodifiable(_benchmarkHistory);
+  String get outputNamingPattern => _outputNamingPattern;
+  List<Map<String, dynamic>> get savedPresets =>
+      List<Map<String, dynamic>>.unmodifiable(_savedPresets);
 
   String get currentLanguageName {
     return getLanguageName(_language);
@@ -153,6 +160,21 @@ class SettingsProvider with ChangeNotifier {
         }
       } catch (e) {
         appLog('Failed to parse benchmark history: $e');
+      }
+    }
+    _outputNamingPattern = prefs.getString(_outputNamingPatternKey) ?? '{name}_converted';
+    final presetsRaw = prefs.getString(_savedPresetsKey);
+    if (presetsRaw != null && presetsRaw.isNotEmpty) {
+      try {
+        final decoded = json.decode(presetsRaw);
+        if (decoded is List) {
+          _savedPresets = decoded
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
+        }
+      } catch (e) {
+        appLog('Failed to parse saved presets: $e');
       }
     }
     notifyListeners();
@@ -381,6 +403,39 @@ class SettingsProvider with ChangeNotifier {
   Future<void> setLanguage(String language) async {
     _language = language;
     await prefs.setString(_languageKey, language);
+    notifyListeners();
+  }
+
+  // Denominazione automatica output
+  Future<void> setOutputNamingPattern(String pattern) async {
+    final trimmed = pattern.trim();
+    _outputNamingPattern = trimmed.isEmpty ? '{name}_converted' : trimmed;
+    await prefs.setString(_outputNamingPatternKey, _outputNamingPattern);
+    notifyListeners();
+  }
+
+  // Preset salvati: ogni preset è una mappa con 'name' e le impostazioni
+  // (filtri video/audio/immagine + parametri di qualità) da riapplicare.
+  Future<void> savePreset(String name, Map<String, dynamic> payload) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    _savedPresets.removeWhere((p) => p['name'] == trimmed);
+    final entry = <String, dynamic>{
+      'name': trimmed,
+      'createdAt': DateTime.now().toIso8601String(),
+      ...payload,
+    };
+    _savedPresets.insert(0, entry);
+    if (_savedPresets.length > 50) {
+      _savedPresets = _savedPresets.sublist(0, 50);
+    }
+    await prefs.setString(_savedPresetsKey, json.encode(_savedPresets));
+    notifyListeners();
+  }
+
+  Future<void> deletePreset(String name) async {
+    _savedPresets.removeWhere((p) => p['name'] == name);
+    await prefs.setString(_savedPresetsKey, json.encode(_savedPresets));
     notifyListeners();
   }
 

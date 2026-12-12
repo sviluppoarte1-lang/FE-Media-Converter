@@ -3,11 +3,12 @@
 set -e
 
 APP_NAME="fe-media-converter"
-APP_VERSION="2.0.2"
-PKGREL="1"
 ARCH="x86_64"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Versione: unica fonte di verità = pubspec.yaml (niente costanti hard-coded)
+source "$SCRIPT_DIR/scripts/version.sh"
 BUILD_DIR="$SCRIPT_DIR/build_pkg"
 PKG_DIR="$BUILD_DIR/pkg"
 SRCDIR="$BUILD_DIR/src"
@@ -40,7 +41,10 @@ cd "$SCRIPT_DIR"
 
 flutter config --enable-linux-desktop 2>/dev/null || true
 flutter pub get
-flutter build linux --release --build-name "$APP_NAME" --build-number "$PKGREL"
+flutter build linux --release \
+    --split-debug-info=build/debug-info \
+    --obfuscate \
+    --build-name "$APP_NAME" --build-number "$PKGREL"
 
 BUNDLE_DIR="$SCRIPT_DIR/build/linux/x64/release/bundle"
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'dart:io';
+import 'package:video_converter_pro/utils/app_log.dart';
 
 /// Widget che avvolge un child e permette il drag & drop di file
 class FileDropTarget extends StatefulWidget {
@@ -63,7 +64,7 @@ class _FileDropTargetState extends State<FileDropTarget> {
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withOpacity(0.1),
+                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                   border: Border.all(
                     color: Theme.of(context).primaryColor,
                     width: 2,
@@ -133,7 +134,11 @@ class _FileDropTargetState extends State<FileDropTarget> {
               }
             }
           }
-        } catch (_) {}
+        } catch (e) {
+          // Enumerazione directory non supportata (es. macOS): i file della
+          // cartella trascinata potrebbero non essere raccolti, logga per debug.
+          appLog('[FileDropTarget] Errore elencando files di $path: $e');
+        }
       }
     } else {
       // File singolo

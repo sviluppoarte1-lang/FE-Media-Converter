@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as path;
 import 'package:video_converter_pro/l10n/app_localizations.dart';
 import 'package:video_converter_pro/services/python_env_setup_service.dart';
+import 'package:video_converter_pro/utils/app_log.dart';
 
 class ModelsManagerService {
   static const String prefsKeyDRUNetSkipped = 'drunet_download_skipped';
@@ -198,7 +199,10 @@ class ModelsManagerService {
     if (force && await File(outPath).exists()) {
       try {
         await File(outPath).delete();
-      } catch (_) {}
+      } catch (e) {
+        // Il file vecchio non è stato rimosso: il download successivo potrebbe fallire.
+        appLog('[ModelsManager] Errore eliminando modello precedente ($outPath): $e');
+      }
     }
 
     for (var i = 0; i < drunetModelDownloadUrls.length; i++) {
@@ -261,7 +265,6 @@ class ModelsManagerService {
     if (await script.exists()) {
       onProgress?.call(0.0, _progressText('python_script'));
       try {
-        await Process.run('chmod', ['+x', _downloadDrunetScriptPath]);
         final python = await getPythonExecutable();
         final pr = await Process.run(
           python,
@@ -276,10 +279,15 @@ class ModelsManagerService {
                 onProgress?.call(1.0, _progressText('completed'));
                 return decoded;
               }
-            } catch (_) {}
+            } catch (_) {
+              // Output non JSON: continua al fallimento controllato sotto.
+            }
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        // Python/script di download fallito: l'errore utente è gestito sotto.
+        appLog('[ModelsManager] Script download DRUNet fallito: $e');
+      }
     }
 
     return {

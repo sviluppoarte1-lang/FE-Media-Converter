@@ -93,9 +93,9 @@
   </requires>
 
   <releases>
-    <release version="2.0.2" date="2026-03-22">
+    <release version="2.0.6" date="2026-12-10">
       <description>
-        <p>AppStream linked to Debian package; long description for Software centers. Python venv setup moved to first app launch.</p>
+        <p>New segments (trim) with lossless copy or precise re-encode, frame extraction and GIF creation, image/video watermarks, saved presets and customizable output naming.</p>
       </description>
     </release>
   </releases>

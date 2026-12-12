@@ -713,7 +713,7 @@ class _VideoFiltersPanelState extends State<VideoFiltersPanel> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: DropdownButtonFormField<String>(
-              value: _filters.drunetMode,
+              initialValue: _filters.drunetMode,
               decoration: InputDecoration(
                 labelText: l10n.drunetModeLabel,
                 isDense: true,
@@ -817,7 +817,7 @@ class _VideoFiltersPanelState extends State<VideoFiltersPanel> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: DropdownButtonFormField<String>(
-              value: _filters.drunetDevice,
+              initialValue: _filters.drunetDevice,
               decoration: InputDecoration(
                 labelText: l10n.drunetDeviceLabel,
                 isDense: true,
@@ -1048,7 +1048,7 @@ class _ColorProfileChip extends StatelessWidget {
       selected: isSelected,
       onSelected: (_) => onSelected(),
       backgroundColor: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
-      selectedColor: color.withOpacity(isDark ? 0.3 : 0.2),
+      selectedColor: color.withValues(alpha: isDark ? 0.3 : 0.2),
       checkmarkColor: color,
       labelStyle: TextStyle(
         color: isSelected 
@@ -1095,8 +1095,8 @@ class _GpuPresetChip extends StatelessWidget {
         label: Text(label),
         selected: isSelected,
         onSelected: (_) => onSelected(),
-        backgroundColor: isSelected ? color.withOpacity(0.2) : Colors.grey.shade100,
-        selectedColor: color.withOpacity(0.3),
+        backgroundColor: isSelected ? color.withValues(alpha: 0.2) : Colors.grey.shade100,
+        selectedColor: color.withValues(alpha: 0.3),
         checkmarkColor: color,
         labelStyle: TextStyle(
           color: isSelected ? color : Colors.black87,
@@ -1134,8 +1134,8 @@ class _OptimizationChip extends StatelessWidget {
       child: FilterChip(
         label: Text(label),
         onSelected: (_) => onSelected(),
-        backgroundColor: color.withOpacity(0.1),
-        selectedColor: color.withOpacity(0.3),
+        backgroundColor: color.withValues(alpha: 0.1),
+        selectedColor: color.withValues(alpha: 0.3),
         checkmarkColor: color,
         labelStyle: TextStyle(
           color: color,
@@ -1144,7 +1144,7 @@ class _OptimizationChip extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: BorderSide(
-            color: color.withOpacity(0.5),
+            color: color.withValues(alpha: 0.5),
             width: 1,
           ),
         ),

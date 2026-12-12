@@ -2,13 +2,17 @@
 
 set -e
 
+# Directory del repository e versione (unica fonte di verità: pubspec.yaml)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$SCRIPT_DIR"
+source "$PROJECT_ROOT/scripts/version.sh"
+
 APP_NAME="fe-media-converter"
-APP_VERSION="2.0.2"
-PKGVER="2.0.2"
-PKREL="1"
+PKGVER="$APP_VERSION"
+PKREL="$PKGREL"
 ARCH="x86_64"
-SRCDIR="$PWD"
-BUILDDIR="$PWD/build"
+SRCDIR="$PROJECT_ROOT"
+BUILDDIR="$PROJECT_ROOT/build"
 
 AUR_DIR="$HOME/aur/$APP_NAME"
 
@@ -28,8 +32,8 @@ cat > PKGBUILD << 'PKGBUILD_EOF'
 
 pkgname=fe-media-converter
 _pkgname=fe-media-converter
-pkgver=2.0.2
-pkgrel=1
+pkgver=__PKGVER__
+pkgrel=__PKREL__
 pkgdesc="FE Media Converter - Applicazione professionale per conversione video, audio e immagini"
 arch=('x86_64')
 url="https://github.com/sviluppoarte1-lang/Fe-Media-Converter"
@@ -67,8 +71,9 @@ build() {
     flutter config --enable-linux-desktop
     
     flutter pub get
-    
-    flutter build linux --release
+
+    # Ottimizzazioni release: split-debug-info (simboli separati) + obfuscate
+    flutter build linux --release --split-debug-info=build/debug-info --obfuscate
 }
 
 package() {
@@ -92,6 +97,10 @@ package() {
     fi
 }
 PKGBUILD_EOF
+
+# Inietta la versione letta da pubspec.yaml (unica fonte di verità) nel PKGBUILD
+sed -i "s/^pkgver=.*/pkgver=$PKGVER/" PKGBUILD
+sed -i "s/^pkgrel=.*/pkgrel=$PKREL/" PKGBUILD
 
 echo "Creating .desktop file..."
 cat > fe-media-converter.desktop << 'DESKTOP_EOF'

@@ -2514,6 +2514,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable DRUNet (images)'**
   String get enableDRUNet;
+
+  /// Modalità di output selezionata.
+  String get conversionModeLabel;
+  String get modeConvert;
+  String get modeExtractFrames;
+  String get modeMakeGif;
+
+  /// Taglio e segmento
+  String get trimSectionTitle;
+  String get trimStartLabel;
+  String get trimEndLabel;
+  String get trimTimecodeHelp;
+  String get trimLosslessLabel;
+  String get trimLosslessSubtitle;
+
+  /// Estrazione frame
+  String get framesSectionTitle;
+  String get framesPrefixLabel;
+  String get framesMaxLabel;
+  String get framesIntervalLabel;
+  String get framesSceneDetectionLabel;
+  String get framesSceneDetectionSubtitle;
+
+  /// Creazione GIF
+  String get gifSectionTitle;
+  String get gifStartLabel;
+  String get gifEndLabel;
+  String get gifFpsLabel;
+  String get gifWidthLabel;
+
+  /// Watermark
+  String get watermarkSectionTitle;
+  String get watermarkSelectFile;
+  String get watermarkPositionLabel;
+  String get watermarkOpacityLabel;
+  String get watermarkScaleLabel;
+
+  /// Posizioni watermark.
+  String get posTopLeft;
+  String get posTopRight;
+  String get posBottomLeft;
+  String get posBottomRight;
+  String get posCenter;
+
+  /// Preset e denominazione automatica.
+  String get savePresetTitle;
+  String get presetNameLabel;
+  String get presetNameHint;
+  String get presetSavedMessage;
+  String get presetDeletedMessage;
+  String get applyPresetAction;
+  String get presetsTitle;
+  String get presetsEmptyMessage;
+  String get outputNamingTitle;
+  String get outputNamingLabel;
+  String get outputNamingTokensHelp;
+
+  /// Generici.
+  String get save;
+  String get delete;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

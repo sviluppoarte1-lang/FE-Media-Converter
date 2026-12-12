@@ -3,6 +3,9 @@ import 'video_filters.dart';
 import 'audio_filters.dart';
 import 'image_filters.dart';
 import 'conversion_status.dart';
+import 'trim_settings.dart';
+import 'watermark_settings.dart';
+import 'frame_export.dart';
 import 'package:flutter/material.dart';
 
 class ConversionTask {
@@ -24,6 +27,22 @@ class ConversionTask {
   final AudioFilters audioFilters;
   final ImageFilters imageFilters;
   final bool extractAudioFromVideo;
+
+  /// Modalità di output: conversione standard, estrazione frame o GIF.
+  final ConversionMode mode;
+
+  /// Taglio (trim) opzionale del segmento da convertire.
+  final TrimSettings trim;
+
+  /// Watermark opzionale applicato al video in output.
+  final WatermarkSettings watermark;
+
+  /// Impostazioni per l'estrazione di frame (usate quando [mode] è extractFrames).
+  final FrameExtractionSettings frameExtraction;
+
+  /// Impostazioni per la creazione della GIF (usate quando [mode] è makeGif).
+  final GifSettings gif;
+
   ConversionStatus status;
   double progress;
   /// Video frames processed per second when FFmpeg or DRUNet reports it.
@@ -51,11 +70,20 @@ class ConversionTask {
     required this.audioFilters,
     required this.imageFilters,
     this.extractAudioFromVideo = false,
+    this.mode = ConversionMode.convert,
+    TrimSettings? trim,
+    WatermarkSettings? watermark,
+    FrameExtractionSettings? frameExtraction,
+    GifSettings? gif,
   })  : id = '${DateTime.now().millisecondsSinceEpoch}_${_nextId++}',
         status = ConversionStatus.pending,
         progress = 0.0,
         timeRemaining = 'Waiting',
-        createdAt = DateTime.now();
+        createdAt = DateTime.now(),
+        trim = trim ?? const TrimSettings(),
+        watermark = watermark ?? const WatermarkSettings(),
+        frameExtraction = frameExtraction ?? const FrameExtractionSettings(),
+        gif = gif ?? const GifSettings();
 
   String get fileName => inputPath.split('/').last;
   String get outputFileName => outputPath.split('/').last;
@@ -87,7 +115,7 @@ class ConversionTask {
     if (videoBitrateMode == 'crf') {
       return 'CRF: $videoQuality';
     } else {
-      return '${videoBitrate} kbps';
+      return '$videoBitrate kbps';
     }
   }
 
@@ -148,6 +176,11 @@ class ConversionTask {
       'videoFilters': videoFilters.toMap(),
       'audioFilters': audioFilters.toMap(),
       'imageFilters': imageFilters.toMap(),
+      'mode': mode.name,
+      'trim': trim.toMap(),
+      'watermark': watermark.toMap(),
+      'frameExtraction': frameExtraction.toMap(),
+      'gif': gif.toMap(),
       'status': status.toString(),
       'progress': progress,
       'error': error,
@@ -175,6 +208,11 @@ class ConversionTask {
       videoFilters: VideoFilters.fromMap(Map<String, dynamic>.from(map['videoFilters'] ?? {})),
       audioFilters: AudioFilters.fromMap(Map<String, dynamic>.from(map['audioFilters'] ?? {})),
       imageFilters: ImageFilters.fromMap(Map<String, dynamic>.from(map['imageFilters'] ?? {})),
+      mode: ConversionMode.fromString(map['mode']?.toString() ?? 'convert'),
+      trim: TrimSettings.fromMap(Map<String, dynamic>.from(map['trim'] ?? {})),
+      watermark: WatermarkSettings.fromMap(Map<String, dynamic>.from(map['watermark'] ?? {})),
+      frameExtraction: FrameExtractionSettings.fromMap(Map<String, dynamic>.from(map['frameExtraction'] ?? {})),
+      gif: GifSettings.fromMap(Map<String, dynamic>.from(map['gif'] ?? {})),
     );
     
     task.status = ConversionStatus.values.firstWhere(

@@ -15,7 +15,6 @@ dependencies:
   file_picker: ^6.1.1
   provider: ^6.1.1
   shared_preferences: ^2.2.2
-  process_run: ^0.13.3+1
   flutter_localizations:
     sdk: flutter
   intl: any

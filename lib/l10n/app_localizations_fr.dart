@@ -1283,4 +1283,134 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get enableDRUNet => 'Activer DRUNet (images)';
+
+  @override
+  String get conversionModeLabel => 'Mode de sortie';
+  @override
+  String get modeConvert => 'Convertir';
+
+  @override
+  String get modeExtractFrames => 'Extraire des images';
+
+  @override
+  String get modeMakeGif => 'Créer un GIF';
+
+  @override
+  String get trimSectionTitle => 'Découpage et segment';
+
+  @override
+  String get trimStartLabel => 'Heure de début (HH:MM:SS)';
+
+  @override
+  String get trimEndLabel => 'Heure de fin (HH:MM:SS)';
+
+  @override
+  String get trimTimecodeHelp => 'Utilisez HH:MM:SS ou MM:SS. Laissez vide pour utiliser tout le fichier.';
+
+  @override
+  String get trimLosslessLabel => 'Copie sans réencodage (sans perte)';
+
+  @override
+  String get trimLosslessSubtitle => 'Disponible uniquement si le flux peut être copié directement. Peut ne pas fonctionner avec certains codecs.';
+
+  @override
+  String get framesSectionTitle => 'Extraction d’images';
+
+  @override
+  String get framesPrefixLabel => 'Préfixe du nom (ex. frame_)';
+
+  @override
+  String get framesMaxLabel => 'Nombre maximal d’images';
+
+  @override
+  String get framesIntervalLabel => 'Intervalle entre les images (secondes)';
+
+  @override
+  String get framesSceneDetectionLabel => 'Détection des changements de scène';
+
+  @override
+  String get framesSceneDetectionSubtitle => 'Utilise les changements de scène au lieu d’un intervalle fixe pour choisir les images clés.';
+
+  @override
+  String get gifSectionTitle => 'Création de GIF';
+
+  @override
+  String get gifStartLabel => 'Heure de début (HH:MM:SS)';
+
+  @override
+  String get gifEndLabel => 'Heure de fin (HH:MM:SS)';
+
+  @override
+  String get gifFpsLabel => 'Images par seconde (fps)';
+
+  @override
+  String get gifWidthLabel => 'Largeur en pixels (ex. 480)';
+
+  @override
+  String get watermarkSectionTitle => 'Filigrane';
+
+  @override
+  String get watermarkSelectFile => 'Sélectionner le fichier de filigrane...';
+
+  @override
+  String get watermarkPositionLabel => 'Position';
+
+  @override
+  String get watermarkOpacityLabel => 'Opacité (0-1)';
+
+  @override
+  String get watermarkScaleLabel => 'Échelle (relative à la largeur de la vidéo)';
+
+  @override
+  String get posTopLeft => 'En haut à gauche';
+
+  @override
+  String get posTopRight => 'En haut à droite';
+
+  @override
+  String get posBottomLeft => 'En bas à gauche';
+
+  @override
+  String get posBottomRight => 'En bas à droite';
+
+  @override
+  String get posCenter => 'Au centre';
+
+  @override
+  String get savePresetTitle => 'Enregistrer le préréglage';
+
+  @override
+  String get presetNameLabel => 'Nom du préréglage';
+
+  @override
+  String get presetNameHint => 'ex. Mes réglages';
+
+  @override
+  String get presetSavedMessage => 'Préréglage enregistré.';
+
+  @override
+  String get presetDeletedMessage => 'Préréglage supprimé.';
+
+  @override
+  String get applyPresetAction => 'Appuyez pour appliquer';
+
+  @override
+  String get presetsTitle => 'Préréglages enregistrés';
+
+  @override
+  String get presetsEmptyMessage => 'Aucun préréglage enregistré.';
+
+  @override
+  String get outputNamingTitle => 'Nom des fichiers de sortie';
+
+  @override
+  String get outputNamingLabel => 'Modèle de nommage';
+
+  @override
+  String get outputNamingTokensHelp => 'Jetons disponibles : {name} nom du fichier, {ext} extension, {date} date, {time} heure.';
+
+  @override
+  String get save => 'Enregistrer';
+  @override
+  String get delete => 'Supprimer';
 }

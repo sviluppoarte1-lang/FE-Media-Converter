@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:video_converter_pro/models/conversion_task.dart';
+import 'package:video_converter_pro/models/frame_export.dart';
 import 'package:video_converter_pro/services/ffmpeg_service.dart';
 import 'package:video_converter_pro/models/conversion_status.dart';
 import 'package:video_converter_pro/providers/settings_provider.dart';
@@ -131,6 +132,14 @@ class ConversionProvider with ChangeNotifier {
   
   void setSettingsProvider(SettingsProvider provider) {
     _settingsProvider = provider;
+  }
+
+  /// Località effettiva dell'UI: usa la lingua scelta dall'utente nei
+  /// Settings; caduto al locale di sistema solo se il provider non è pronto.
+  String get _uiLocale {
+    final lang = _settingsProvider?.language;
+    if (lang != null && lang.isNotEmpty) return lang;
+    return Platform.localeName;
   }
 
   List<ConversionTask> get conversionQueue => _conversionQueue;
@@ -306,49 +315,78 @@ class ConversionProvider with ChangeNotifier {
       task.status = ConversionStatus.processing;
       task.progress = 0.0;
       task.processingFps = null;
-      task.timeRemaining = _queueLabel('calculating');
+      task.timeRemaining = _queueLabel('calculating', _uiLocale);
       notifyListeners();
 
       final settings = _getSettings();
 
-      // Se il task ha un flag di sovrascrittura, usa il metodo con sovrascrittura
-      final conversionFuture = _ffmpegService.convertMediaWithOverwrite(
-        taskId: task.id,
-        inputPath: task.inputPath,
-        outputPath: task.outputPath,
-        mediaType: task.mediaType,
-        videoQuality: task.videoQuality,
-        // Usa audioBitrate come valore effettivo passato a FFmpeg
-        // per rispettare il bitrate scelto dall'utente.
-        audioQuality: task.audioBitrate,
-        audioCodec: task.audioCodec,
-        videoCodec: task.videoCodec,
-        videoBitrate: task.videoBitrate,
-        videoBitrateMode: task.videoBitrateMode,
-        videoFilters: task.videoFilters,
-        audioFilters: task.audioFilters,
-        imageFilters: task.imageFilters,
-        cpuThreads: settings.cpuThreads,
-        useGpu: settings.useGpu,
-        gpuType: settings.gpuType,
-        overwriteExisting: true, // Permetti sovrascrittura quando il task viene riprocessato
-        extractAudioFromVideo: task.extractAudioFromVideo,
-        onProgress: (progress, timeRemaining, {processingFps}) {
-          // Controlla se il task è stato messo in pausa durante la conversione
-          try {
-            if (!_pausedTasks.containsKey(task.id)) {
-              task.progress = progress;
-              _applyProcessingFps(task, timeRemaining, processingFps);
-              final uiLocale = _settingsProvider?.language ?? Platform.localeName;
-              task.timeRemaining = _normalizeProgressMessage(timeRemaining, uiLocale);
-              notifyListeners();
-            }
-          } catch (e) {
-            // Ignora errori durante aggiornamento progresso
-            appLog('[ConversionProvider] Errore aggiornamento progresso: $e');
+      // Callback di progresso condiviso da tutte le modalità.
+      void onProgress(double progress, String timeRemaining, {double? processingFps}) {
+        // Controlla se il task è stato messo in pausa durante la conversione
+        try {
+          if (!_pausedTasks.containsKey(task.id)) {
+            task.progress = progress;
+            _applyProcessingFps(task, timeRemaining, processingFps);
+            final uiLocale = _settingsProvider?.language ?? Platform.localeName;
+            task.timeRemaining = _normalizeProgressMessage(timeRemaining, uiLocale);
+            notifyListeners();
           }
-        },
-      );
+        } catch (e) {
+          // Ignora errori durante aggiornamento progresso
+          appLog('[ConversionProvider] Errore aggiornamento progresso: $e');
+        }
+      }
+
+      // Dispatch per modalità: conversione standard, estrazione frame o GIF.
+      Future<Map<String, dynamic>> conversionFuture;
+      switch (task.mode) {
+        case ConversionMode.makeGif:
+          // Per la GIF outputPath è il file .gif target.
+          conversionFuture = _ffmpegService.createGif(
+            taskId: task.id,
+            inputPath: task.inputPath,
+            outputPath: task.outputPath,
+            settings: task.gif,
+            onProgress: onProgress,
+          );
+        case ConversionMode.extractFrames:
+          // Per l'estrazione frame outputPath è la cartella di destinazione.
+          conversionFuture = _ffmpegService.extractFrames(
+            taskId: task.id,
+            inputPath: task.inputPath,
+            outputDirectory: task.outputPath,
+            settings: task.frameExtraction,
+            trim: task.trim,
+            useSceneDetection: task.frameExtraction.useSceneDetection,
+            onProgress: onProgress,
+          );
+        case ConversionMode.convert:
+          conversionFuture = _ffmpegService.convertMediaWithOverwrite(
+            taskId: task.id,
+            inputPath: task.inputPath,
+            outputPath: task.outputPath,
+            mediaType: task.mediaType,
+            videoQuality: task.videoQuality,
+            // Usa audioBitrate come valore effettivo passato a FFmpeg
+            // per rispettare il bitrate scelto dall'utente.
+            audioQuality: task.audioBitrate,
+            audioCodec: task.audioCodec,
+            videoCodec: task.videoCodec,
+            videoBitrate: task.videoBitrate,
+            videoBitrateMode: task.videoBitrateMode,
+            videoFilters: task.videoFilters,
+            audioFilters: task.audioFilters,
+            imageFilters: task.imageFilters,
+            cpuThreads: settings.cpuThreads,
+            useGpu: settings.useGpu,
+            gpuType: settings.gpuType,
+            overwriteExisting: true, // Permetti sovrascrittura quando il task viene riprocessato
+            extractAudioFromVideo: task.extractAudioFromVideo,
+            trim: task.trim,
+            watermark: task.watermark,
+            onProgress: onProgress,
+          );
+      }
 
       _activeConversions[task.id] = conversionFuture;
 
@@ -373,20 +411,20 @@ class ConversionProvider with ChangeNotifier {
           task.status = ConversionStatus.completed;
           task.progress = 1.0;
           task.processingFps = null;
-          task.timeRemaining = _queueLabel('completed');
+          task.timeRemaining = _queueLabel('completed', _uiLocale);
         } else if (result['error'] == 'file_exists') {
           // File esiste già - imposta uno stato speciale per gestire la sovrascrittura
           task.status = ConversionStatus.pending; // Rimetti in pending
           task.error = result['message'] ?? 'File già esistente';
           task.processingFps = null;
-          task.timeRemaining = _queueLabel('file_exists');
+          task.timeRemaining = _queueLabel('file_exists', _uiLocale);
           // L'UI dovrà gestire questo caso mostrando un dialog
           appLog('File esistente rilevato: ${result['file_path']}');
         } else {
           task.status = ConversionStatus.failed;
           task.error = result['error'] ?? 'Conversione fallita';
           task.processingFps = null;
-          task.timeRemaining = _queueLabel('error');
+          task.timeRemaining = _queueLabel('error', _uiLocale);
         }
       }
       
@@ -399,7 +437,7 @@ class ConversionProvider with ChangeNotifier {
         task.status = ConversionStatus.failed;
         task.error = e.toString();
         task.processingFps = null;
-        task.timeRemaining = _queueLabel('error');
+        task.timeRemaining = _queueLabel('error', _uiLocale);
       }
       
       _progressTimers[task.id]?.cancel();
@@ -471,7 +509,7 @@ class ConversionProvider with ChangeNotifier {
       // Riprova la conversione con sovrascrittura
       task.status = ConversionStatus.pending;
       task.error = null;
-      task.timeRemaining = _queueLabel('pending');
+      task.timeRemaining = _queueLabel('pending', _uiLocale);
       notifyListeners();
       
       // Riavvia la coda se non è già in esecuzione

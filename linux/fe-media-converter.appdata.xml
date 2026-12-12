@@ -40,9 +40,9 @@
     <binary>fe-media-converter</binary>
   </provides>
   <releases>
-    <release version="2.0.2" date="2024-01-01">
+    <release version="2.0.6" date="2026-12-10">
       <description>
-        <p>Version 2.0.2 release with improved stability and new features.</p>
+        <p>New segments (trim) with lossless copy or precise re-encode, frame extraction and GIF creation, image/video watermarks with position/scale/opacity control, saved presets and customizable output naming.</p>
       </description>
     </release>
   </releases>

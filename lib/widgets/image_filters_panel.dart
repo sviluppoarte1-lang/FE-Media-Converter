@@ -5,6 +5,7 @@ import 'package:video_converter_pro/models/image_filters.dart';
 import 'package:video_converter_pro/l10n/app_localizations.dart';
 import 'package:video_converter_pro/services/ffmpeg_service.dart';
 import 'package:video_converter_pro/utils/app_log.dart';
+import 'package:video_converter_pro/utils/ffmpeg_paths.dart';
 
 class ImageFiltersPanel extends StatefulWidget {
   final ImageFilters filters;
@@ -79,7 +80,7 @@ class _ImageFiltersPanelState extends State<ImageFiltersPanel> {
 
     try {
       // Usa ffprobe per ottenere le informazioni dell'immagine
-      final process = await Process.run('ffprobe', [
+      final process = await Process.run(FFmpegPaths.ffprobePath, [
         '-v', 'error',
         '-select_streams', 'v:0',
         '-show_entries', 'stream=width,height',
@@ -476,7 +477,7 @@ class _ImageFiltersPanelState extends State<ImageFiltersPanel> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: DropdownButtonFormField<String>(
-                        value: _filters.drunetMode,
+                        initialValue: _filters.drunetMode,
                         decoration: InputDecoration(
                           labelText: l10n.drunetModeLabel,
                           isDense: true,
@@ -800,7 +801,7 @@ class _ColorProfileChip extends StatelessWidget {
       selected: isSelected,
       onSelected: (_) => onSelected(),
       backgroundColor: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
-      selectedColor: color.withOpacity(isDark ? 0.3 : 0.2),
+      selectedColor: color.withValues(alpha: isDark ? 0.3 : 0.2),
       checkmarkColor: color,
       labelStyle: TextStyle(
         color: isSelected 
@@ -974,7 +975,7 @@ class _ImagePreviewDialogState extends State<_ImagePreviewDialog> {
       appLog('[Preview] Input: ${widget.imagePath}');
       appLog('[Preview] Output: ${previewFile.path}');
 
-      final process = await Process.run('ffmpeg', command);
+      final process = await Process.run(FFmpegPaths.ffmpegPath, command);
       
       appLog('[Preview] Exit code: ${process.exitCode}');
       if (process.stdout.toString().isNotEmpty) {

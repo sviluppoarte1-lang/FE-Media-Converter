@@ -37,9 +37,6 @@ class ConversionQueue extends StatelessWidget {
         padding: const EdgeInsets.all(16.0),
         child: Row(
           children: [
-            // Icona e titolo
-            const Icon(Icons.playlist_play, size: 32, color: Colors.blue),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

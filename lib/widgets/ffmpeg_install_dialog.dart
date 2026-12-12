@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_converter_pro/l10n/app_localizations.dart';
 import 'package:video_converter_pro/services/ffmpeg_installer_service.dart';
+import 'package:video_converter_pro/utils/app_log.dart';
 
 class FFmpegInstallDialog extends StatefulWidget {
   final String? currentVersion;
@@ -43,7 +44,10 @@ class _FFmpegInstallDialogState extends State<FFmpegInstallDialog> {
         _ffmpegInstallSource = v['installSource'] as String?;
         _ffmpegBinaryPath = v['binaryPath'] as String?;
       });
-    } catch (_) {}
+    } catch (e) {
+      // Verifica non riuscita: il dialog mostrerà i valori di default.
+      appLog('[FFmpegInstallDialog] Errore nel verificare la versione FFmpeg: $e');
+    }
   }
 
   Future<void> _loadStoredPassword() async {

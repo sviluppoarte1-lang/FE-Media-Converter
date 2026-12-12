@@ -19,91 +19,26 @@ import 'package:video_converter_pro/widgets/python_env_setup_dialog.dart';
 import 'package:video_converter_pro/services/python_env_setup_service.dart';
 import 'package:video_converter_pro/utils/app_log.dart';
 
-/// Applica fix specifici per driver NVIDIA 580/590 su Ubuntu/Zorin OS
-/// Questi fix prevengono crash e freeze causati da incompatibilità tra
-/// Flutter e driver NVIDIA proprietari
-Future<void> applyNvidiaFixes() async {
-  try {
-    bool nvidiaDetected = false;
-    String? nvidiaDriverVersion;
-    
-    try {
-      final nvidiaSmiResult = await Process.run('nvidia-smi', ['--query-gpu=driver_version', '--format=csv,noheader'], runInShell: true);
-      if (nvidiaSmiResult.exitCode == 0 && nvidiaSmiResult.stdout.toString().trim().isNotEmpty) {
-        nvidiaDetected = true;
-        nvidiaDriverVersion = nvidiaSmiResult.stdout.toString().trim();
-        appLog('[NVIDIA] Rilevato driver NVIDIA versione: $nvidiaDriverVersion');
-      }
-    } catch (_) {}
-
-    if (!nvidiaDetected) {
-      try {
-        final nvidiaProcFile = File('/proc/driver/nvidia/version');
-        if (await nvidiaProcFile.exists()) {
-          final content = await nvidiaProcFile.readAsString();
-          final versionMatch = RegExp(r'NVRM version:\s+([\d.]+)').firstMatch(content);
-          if (versionMatch != null) {
-            nvidiaDetected = true;
-            nvidiaDriverVersion = versionMatch.group(1);
-            appLog('[NVIDIA] Rilevato driver NVIDIA versione: $nvidiaDriverVersion');
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (!nvidiaDetected) {
-      try {
-        final lspciResult = await Process.run('lspci', [], runInShell: true);
-        if (lspciResult.exitCode == 0) {
-          final output = lspciResult.stdout.toString().toLowerCase();
-          if (output.contains('nvidia') && (output.contains('vga') || output.contains('display'))) {
-            nvidiaDetected = true;
-            appLog('[NVIDIA] Rilevata GPU NVIDIA tramite lspci');
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (nvidiaDetected) {
-      appLog('[NVIDIA] Driver NVIDIA rilevato. Applicazione fix per compatibilità Flutter...');
-      
-      bool isProblematicDriver = false;
-      if (nvidiaDriverVersion != null) {
-        final majorVersion = int.tryParse(nvidiaDriverVersion.split('.').first);
-        if (majorVersion != null && (majorVersion == 580 || majorVersion == 590)) {
-          isProblematicDriver = true;
-          appLog('[NVIDIA] Rilevato driver problematico (${majorVersion}xx). Applicazione fix specifici...');
-        }
-      }
-      
-      appLog('[NVIDIA] Fix applicati tramite variabili d\'ambiente:');
-      appLog('   - __GL_SYNC_TO_VBLANK=0 (disabilita VSync per evitare freeze)');
-      appLog('   - __GL_THREADED_OPTIMIZATIONS=0 (disabilita ottimizzazioni threaded)');
-      appLog('   - __GL_ALLOW_UNOFFICIAL_PROTOCOL=0 (forza protocolli ufficiali)');
-      if (isProblematicDriver) {
-        appLog('   - LIBGL_ALWAYS_INDIRECT=1 (forza rendering indiretto per driver 580/590)');
-      }
-      appLog('   - GDK_BACKEND=x11 (forza X11 invece di Wayland)');
-    }
-  } catch (e) {
-    appLog('[NVIDIA] Errore durante rilevamento NVIDIA: $e');
-  }
-}
+/// Nota: in passato questa funzione ([applyNvidiaFixes]) rilevava i driver
+/// NVIDIA spawnavano `nvidia-smi`/`lspci` a ogni avvio e "applicavano" solo
+/// variabili d'ambiente loggate — mai realmente impostate sul processo
+/// (in Dart non è possibile: l'env viene ereditato dal wrapper di avvio).
+/// Era quindi codice morto che rallentava il cold start: rimosso.
+/// Se servono fix specifici per i driver 580/590, vanno impostati nel
+/// wrapper/packaging (es. snap, AppImage, script di avvio), non qui.
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   if (Platform.isLinux) {
     try {
       final waylandDisplay = Platform.environment['WAYLAND_DISPLAY'];
       final gdkBackend = Platform.environment['GDK_BACKEND'];
-      
+
       if (waylandDisplay != null && gdkBackend != 'x11') {
         appLog('[Wayland] Rilevato Wayland. Per migliori prestazioni, considera di usare X11.');
         appLog('[Wayland] L\'app tenterà di usare X11 automaticamente se disponibile.');
       }
-      
-      await applyNvidiaFixes();
     } catch (e) {
       appLog('[Wayland] Errore durante check Wayland: $e');
     }
@@ -125,13 +60,15 @@ void main() async {
     () async {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
 
-      final Map<String, dynamic> dependencyStatus = await DependencyChecker.checkDependencies();
+      // Il check delle dipendenze NON blocca più l'avvio: parte subito e il
+      // risultato viene mostrato (o risolto) dopo il primo frame. Prima si
+      // aspettava in modo sequenziale prima di runApp, rallentando il cold
+      // start con I/O inutile.
+      final dependencyStatus = DependencyChecker.checkDependencies();
 
       List<String>? initialFiles;
       if (Platform.isLinux) {
         try {
-          await Future.delayed(const Duration(milliseconds: 300));
-          
           const methodChannel = MethodChannel('com.videoconverterpro/args');
           final result = await methodChannel.invokeMethod<List>('getCommandLineArguments').timeout(
             const Duration(seconds: 2),
@@ -207,7 +144,11 @@ void main() async {
         ),
         ChangeNotifierProvider(create: (_) => LanguageProvider(prefs)),
       ],
-      child: VideoConverterApp(dependencyStatus: dependencyStatus, initialFiles: initialFiles),
+      child: VideoConverterApp(
+        dependencyStatus: dependencyStatus,
+        initialFiles: initialFiles,
+        prefs: prefs,
+      ),
     ),
       );
     },
@@ -219,10 +160,13 @@ void main() async {
 }
 
 class VideoConverterApp extends StatefulWidget {
-  final Map<String, dynamic> dependencyStatus;
+  final Future<Map<String, dynamic>> dependencyStatus;
   final List<String>? initialFiles;
+  /// Istanza SharedPreferences già caricata in [main]: la si riusa nei dialoghi
+  /// di primo avvio invece di rileggerla da disco a ogni chiamata.
+  final SharedPreferences prefs;
 
-  const VideoConverterApp({super.key, required this.dependencyStatus, this.initialFiles});
+  const VideoConverterApp({super.key, required this.dependencyStatus, this.initialFiles, required this.prefs});
 
   @override
   State<VideoConverterApp> createState() => _VideoConverterAppState();
@@ -230,19 +174,31 @@ class VideoConverterApp extends StatefulWidget {
 
 class _VideoConverterAppState extends State<VideoConverterApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  
+
+  // Stato delle dipendenze: null finché il check non è completato (l'app
+  // mostra uno splash minimale invece di bloccare l'avvio su I/O).
+  Map<String, dynamic>? _dependencyStatus;
+
+  // Riuso della stessa istanza SharedPreferences letta all'avvio (passata dal
+  // costruttore): evita letture ridondanti nei dialoghi di primo avvio.
+  late SharedPreferences _prefs;
+
   @override
   void initState() {
     super.initState();
+    _prefs = widget.prefs;
+    widget.dependencyStatus.then((status) {
+      if (!mounted) return;
+      setState(() => _dependencyStatus = status);
+    });
     _checkFirstLaunch();
   }
-  
+
   BuildContext? get _dialogContext => _navigatorKey.currentContext;
   
   Future<void> _checkFirstLaunch() async {
-    final prefs = await SharedPreferences.getInstance();
-    final isFirstLaunch = prefs.getBool('first_launch') ?? true;
-    final languageSelected = prefs.getBool('language_selected') ?? false;
+    final isFirstLaunch = _prefs.getBool('first_launch') ?? true;
+    final languageSelected = _prefs.getBool('language_selected') ?? false;
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -263,10 +219,14 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
   /// Optional Python venv + pip deps (DRUNet / scene tools): off .deb postinst, first launch with dialog.
   Future<void> _ensurePythonEnvAtStartup() async {
     if (!mounted) return;
-    if (widget.dependencyStatus['available'] != true) return;
+    // Il check dipendenze potrebbe non essere ancora completo: se il file non
+    // è disponibile, rimanda il controllo al completamento del future.
+    final status = await widget.dependencyStatus;
+    if (!mounted) return;
+    if (status['available'] != true) return;
     if (!PythonEnvSetupService.shouldOfferSetup()) return;
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = _prefs;
     if (!mounted) return;
     if (prefs.getBool(PythonEnvSetupService.prefsKeyCompleted) == true) return;
     if (prefs.getBool(PythonEnvSetupService.prefsKeySkipped) == true) return;
@@ -285,9 +245,13 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
   /// mostra il dialogo con la scelta: scarica ora o salta.
   Future<void> _ensureDrunetModelAtStartup() async {
     if (!mounted) return;
-    if (widget.dependencyStatus['available'] != true) return;
+    // Il check dipendenze potrebbe non essere ancora completo: se il file non
+    // è disponibile, rimanda il controllo al completamento del future.
+    final status = await widget.dependencyStatus;
+    if (!mounted) return;
+    if (status['available'] != true) return;
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = _prefs;
     if (prefs.getBool(ModelsManagerService.prefsKeyDRUNetSkipped) == true) return;
 
     final ctx = _dialogContext;
@@ -312,8 +276,8 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
   Future<void> _showLanguageSelectionDialog() async {
     final ctx = _dialogContext;
     if (!mounted || ctx == null) return;
-    
-    final prefs = await SharedPreferences.getInstance();
+
+    final prefs = _prefs;
     String? selectedLanguage;
     
     await showDialog(
@@ -336,23 +300,28 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
-                  ...['en', 'it', 'fr', 'de', 'es', 'pt'].map((langCode) {
-                    final langName = SettingsProvider.getLanguageName(langCode);
-                    return ListTile(
-                      title: Text(langName),
-                      leading: Radio<String>(
-                        value: langCode,
-                        groupValue: selectedLanguage,
-                        onChanged: (String? value) {
-                          if (value != null) {
-                            setState(() {
-                              selectedLanguage = value;
-                            });
-                          }
-                        },
-                      ),
-                    );
-                  }).toList(),
+                  RadioGroup<String>(
+                    groupValue: selectedLanguage,
+                    onChanged: (String? value) {
+                      if (value != null) {
+                        setState(() {
+                          selectedLanguage = value;
+                        });
+                      }
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ...['en', 'it', 'fr', 'de', 'es', 'pt'].map((langCode) {
+                          final langName = SettingsProvider.getLanguageName(langCode);
+                          return ListTile(
+                            title: Text(langName),
+                            leading: Radio<String>(value: langCode),
+                          );
+                        }).toList(),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -373,6 +342,7 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
                           builder: (context) => VideoConverterApp(
                             dependencyStatus: widget.dependencyStatus,
                             initialFiles: widget.initialFiles,
+                            prefs: _prefs,
                           ),
                         ),
                       );
@@ -417,18 +387,20 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
         Locale('pt', ''),
       ],
 
-      home: widget.dependencyStatus['available'] == true
-      ? HomeScreen(initialFiles: widget.initialFiles)
-      : DependencyCheckScreen(
-        dependencyStatus: widget.dependencyStatus,
-        onRetry: () async {
-          final status = await DependencyChecker.checkDependencies();
-          setState(() {
-            widget.dependencyStatus.clear();
-            widget.dependencyStatus.addAll(status);
-          });
-        },
-      ),
+      home: _dependencyStatus == null
+          // Splash leggero mentre il check dipendenze conclude in background:
+          // l'avvio non resta più bloccato su I/O sequenziale.
+          ? const _StartupSplash()
+          : _dependencyStatus!['available'] == true
+              ? HomeScreen(initialFiles: widget.initialFiles)
+              : DependencyCheckScreen(
+                  dependencyStatus: _dependencyStatus!,
+                  onRetry: () async {
+                    final status = await DependencyChecker.checkDependencies();
+                    if (!mounted) return;
+                    setState(() => _dependencyStatus = status);
+                  },
+                ),
     );
   }
 
@@ -485,7 +457,7 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
       scaffoldBackgroundColor: scaffoldColor,
 
       cardTheme: CardThemeData(
-        elevation: 4,
+        elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         color: cardColor,
       ),
@@ -537,9 +509,9 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
         ),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: MaterialStateProperty.all(Colors.white),
-        trackColor: MaterialStateProperty.resolveWith((states) {
-          if (states.contains(MaterialState.selected)) {
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
             return Colors.blue[400];
           }
           return Colors.grey[700];
@@ -599,6 +571,42 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
           textStyle: const TextStyle(
             color: Colors.white,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Splash minimale mostrato mentre il check delle dipendenze (FFmpeg, GPU…)
+/// conclude in background — l'avvio non resta più bloccato su I/O sequenziale.
+class _StartupSplash extends StatelessWidget {
+  const _StartupSplash();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Scaffold(
+      backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(
+              width: 32,
+              height: 32,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'FE MEDIA CONVERTER',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.grey[200] : Colors.grey[800],
+              ),
+            ),
+          ],
         ),
       ),
     );

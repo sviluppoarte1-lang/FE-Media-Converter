@@ -77,3 +77,10 @@ package_deb/
 *.AppImage
 package_appimage/AppDir/
 package_appimage/squashfs-root/
+
+# Pre-built installers / release bundles (non vanno nel sorgente)
+*.exe
+*.pkg.tar.zst
+*.pkg.tar.xz
+*-setup*.zip
+*-Setup*.zip

@@ -58,7 +58,8 @@ fi
 echo -e "${YELLOW}Build Flutter...${NC}"
 cd "$PROJECT_ROOT"
 flutter pub get
-flutter build linux --release
+# Ottimizzazioni release: split-debug-info (simboli separati) + obfuscate (identificatori Dart offuscati)
+flutter build linux --release --split-debug-info=build/debug-info --obfuscate
 
 BUNDLE_DIR="$PROJECT_ROOT/build/linux/x64/release/bundle"
 [ -d "$BUNDLE_DIR" ] || { echo -e "${RED}Bundle non trovato: $BUNDLE_DIR${NC}"; exit 1; }

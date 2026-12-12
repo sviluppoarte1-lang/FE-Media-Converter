@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 class FFmpegPaths {
   static String? _cachedFfmpegPath;
   static String? _cachedFfprobePath;
+  static String? _cachedFfplayPath;
 
   /// Returns the absolute path to the bundled ffmpeg binary.
   static String get ffmpegPath {
@@ -21,6 +22,13 @@ class FFmpegPaths {
     if (_cachedFfprobePath != null) return _cachedFfprobePath!;
     _cachedFfprobePath = _resolveBinary('ffprobe');
     return _cachedFfprobePath!;
+  }
+
+  /// Returns the absolute path to ffplay (bundled if present, else system).
+  static String get ffplayPath {
+    if (_cachedFfplayPath != null) return _cachedFfplayPath!;
+    _cachedFfplayPath = _resolveBinary('ffplay');
+    return _cachedFfplayPath!;
   }
 
   static String _resolveBinary(String name) {

@@ -108,9 +108,6 @@ class SceneDetectionService {
         };
       }
       
-      // Make script executable
-      await Process.run('chmod', ['+x', _scriptPath]);
-      
       final pythonExe = await _getPythonExecutable();
       
       final args = [
@@ -211,8 +208,6 @@ class SceneDetectionService {
           'error': 'Scene detection script not found'
         };
       }
-      
-      await Process.run('chmod', ['+x', _scriptPath]);
       
       final pythonExe = await _getPythonExecutable();
       

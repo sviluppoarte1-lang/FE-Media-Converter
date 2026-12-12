@@ -246,7 +246,7 @@ class _FormatChip extends StatelessWidget {
       selected: isSelected,
       onSelected: (_) => onSelected(),
       backgroundColor: Theme.of(context).chipTheme.backgroundColor,
-      selectedColor: _getColorForFormat(format).withOpacity(isDark ? 0.7 : 1.0),
+      selectedColor: _getColorForFormat(format).withValues(alpha: isDark ? 0.7 : 1.0),
       checkmarkColor: Colors.white,
       labelStyle: TextStyle(
         color: isSelected
@@ -292,7 +292,7 @@ class _AudioCodecChip extends StatelessWidget {
       selected: isSelected,
       onSelected: (_) => onSelected(),
       backgroundColor: Theme.of(context).chipTheme.backgroundColor,
-      selectedColor: _getColorForCodec(codec).withOpacity(isDark ? 0.7 : 1.0),
+      selectedColor: _getColorForCodec(codec).withValues(alpha: isDark ? 0.7 : 1.0),
       checkmarkColor: Colors.white,
       labelStyle: TextStyle(
         color: isSelected

@@ -1283,4 +1283,135 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get enableDRUNet => 'Ativar DRUNet (imagens)';
+
+  @override
+  String get conversionModeLabel => 'Modo de saída';
+  @override
+  String get modeConvert => 'Converter';
+
+  @override
+  String get modeExtractFrames => 'Extrair quadros';
+
+  @override
+  String get modeMakeGif => 'Criar GIF';
+
+  @override
+  String get trimSectionTitle => 'Aparação e segmento';
+
+  @override
+  String get trimStartLabel => 'Hora de início (HH:MM:SS)';
+
+  @override
+  String get trimEndLabel => 'Hora do fim (HH:MM:SS)';
+
+  @override
+  String get trimTimecodeHelp => 'Use HH:MM:SS ou MM:SS. Deixe vazio para usar o arquivo inteiro.';
+
+  @override
+  String get trimLosslessLabel => 'Cópia sem recodificação (sem perdas)';
+
+  @override
+  String get trimLosslessSubtitle => 'Disponível apenas se o fluxo puder ser copiado diretamente. Pode não funcionar com alguns codecs.';
+
+  @override
+  String get framesSectionTitle => 'Extração de quadros';
+
+  @override
+  String get framesPrefixLabel => 'Prefixo do nome (ex. frame_)';
+
+  @override
+  String get framesMaxLabel => 'Número máximo de quadros';
+
+  @override
+  String get framesIntervalLabel => 'Intervalo entre os quadros (segundos)';
+
+  @override
+  String get framesSceneDetectionLabel => 'Detecção de mudanças de cena';
+
+  @override
+  String get framesSceneDetectionSubtitle => 'Usa cortes de cena em vez de um intervalo fixo para escolher quadros-chave.';
+
+  @override
+  String get gifSectionTitle => 'Criação de GIF';
+
+  @override
+  String get gifStartLabel => 'Hora de início (HH:MM:SS)';
+
+  @override
+  String get gifEndLabel => 'Hora do fim (HH:MM:SS)';
+
+  @override
+  String get gifFpsLabel => 'Quadros por segundo (fps)';
+
+  @override
+  String get gifWidthLabel => 'Largura em pixels (ex. 480)';
+
+  @override
+  String get watermarkSectionTitle => 'Marca d’água';
+
+  @override
+  String get watermarkSelectFile => 'Selecionar arquivo da marca d’água...';
+
+  @override
+  String get watermarkPositionLabel => 'Posição';
+
+  @override
+  String get watermarkOpacityLabel => 'Opacidade (0-1)';
+
+  @override
+  String get watermarkScaleLabel => 'Escala (relativa à largura do vídeo)';
+
+  @override
+  String get posTopLeft => 'Canto superior esquerdo';
+
+  @override
+  String get posTopRight => 'Canto superior direito';
+
+  @override
+  String get posBottomLeft => 'Canto inferior esquerdo';
+
+  @override
+  String get posBottomRight => 'Canto inferior direito';
+
+  @override
+  String get posCenter => 'Centralizado';
+
+  @override
+  String get savePresetTitle => 'Salvar predefinição';
+
+  @override
+  String get presetNameLabel => 'Nome da predefinição';
+
+  @override
+  String get presetNameHint => 'ex. Minhas configurações';
+
+  @override
+  String get presetSavedMessage => 'Predefinição salva.';
+
+  @override
+  String get presetDeletedMessage => 'Predefinição excluída.';
+
+  @override
+  String get applyPresetAction => 'Toque para aplicar';
+
+  @override
+  String get presetsTitle => 'Predefinições salvas';
+
+  @override
+  String get presetsEmptyMessage => 'Nenhuma predefinição salva.';
+
+  @override
+  String get outputNamingTitle => 'Nome dos arquivos de saída';
+
+  @override
+  String get outputNamingLabel => 'Padrão de nomeação';
+
+  @override
+  String get outputNamingTokensHelp => 'Tokens disponíveis: {name} nome do arquivo, {ext} extensão, {date} data, {time} hora.';
+
+  @override
+  String get save => 'Salvar';
+
+  @override
+  String get delete => 'Excluir';
 }

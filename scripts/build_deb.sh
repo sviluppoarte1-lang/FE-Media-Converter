@@ -17,10 +17,12 @@ BUILD_DIR="$PROJECT_ROOT/build"
 PACKAGE_DIR="$PROJECT_ROOT/package_deb"
 DEB_DIR="$PACKAGE_DIR/deb"
 
+# Versione: unica fonte di verità = pubspec.yaml (niente costanti hard-coded)
+source "$SCRIPT_DIR/version.sh"
+APP_RELEASE="$PKGREL"
+
 # Informazioni pacchetto
 APP_NAME="video-converter-pro"
-APP_VERSION="2.0.2"
-APP_RELEASE="1"
 APP_DESCRIPTION="Un'applicazione professionale per conversione video, audio e immagini"
 APP_MAINTAINER="Marco Di Giangiacomo <marco@example.com>"
 APP_ARCH="amd64"
@@ -44,12 +46,16 @@ echo -e "${YELLOW}Pulizia directory di build...${NC}"
 rm -rf "$PACKAGE_DIR"
 mkdir -p "$DEB_DIR"
 
-# Build Flutter app
+# Build Flutter app con flags di ottimizzazione:
+#   --split-debug-info : separa i simboli di debug (riduce la dimensione del bundle)
+#   --obfuscate        : offusca gli identificatori Dart in release (riduce il reverse-engineering)
+FLUTTER_BUILD_FLAGS="--split-debug-info=build/debug-info --obfuscate"
+
 echo -e "${YELLOW}Building Flutter app...${NC}"
 cd "$PROJECT_ROOT"
 flutter clean
 flutter pub get
-flutter build linux --release
+flutter build linux --release $FLUTTER_BUILD_FLAGS
 
 # Verifica che il build sia riuscito
 BUNDLE_DIR="$BUILD_DIR/linux/x64/release/bundle"

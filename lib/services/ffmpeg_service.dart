@@ -5,6 +5,10 @@ import 'package:video_converter_pro/models/video_filters.dart';
 import 'package:video_converter_pro/models/audio_filters.dart';
 import 'package:video_converter_pro/models/image_filters.dart';
 import 'package:video_converter_pro/models/media_type.dart';
+import 'package:video_converter_pro/models/frame_export.dart';
+import 'package:video_converter_pro/models/trim_settings.dart';
+import 'package:video_converter_pro/models/watermark_settings.dart';
+import 'package:video_converter_pro/services/scene_detection_service.dart';
 import 'package:video_converter_pro/services/video_pre_processor.dart';
 import 'package:video_converter_pro/services/image_upscaler_service.dart';
 import 'package:video_converter_pro/services/video_upscaler_service.dart';
@@ -14,6 +18,7 @@ import 'package:video_converter_pro/utils/app_log.dart';
 import 'package:video_converter_pro/utils/processing_fps_sanitize.dart';
 import 'package:video_converter_pro/utils/snap_environment.dart';
 import 'package:video_converter_pro/utils/ffmpeg_paths.dart';
+import 'package:video_converter_pro/services/ffmpeg_command_utils.dart' as cmd;
 import 'package:path/path.dart' as p;
 
 /// Optional [processingFps]: video frames processed per second when FFmpeg reports it.
@@ -238,6 +243,8 @@ class FFmpegService {
     required MediaConvertOnProgress onProgress,
     bool overwriteExisting = false,
     bool extractAudioFromVideo = false,
+    TrimSettings? trim,
+    WatermarkSettings? watermark,
   }) async {
     String? drunetTempPath;
     try {
@@ -349,6 +356,60 @@ class FFmpegService {
           (mediaType == MediaType.audio &&
               videoExtRegexEarly.hasMatch(conversionInputPath));
 
+      // Opzioni di taglio `-ss`/`-t` da inserire PRIMA dell'input `-i`
+      // (`-to` non viene mai usato perché si comporterebbe rispetto al seek).
+      final trimInputOptions = (trim != null && trim.isValid)
+          ? cmd.buildTrimInputOptions(
+              startSeconds: trim.startSeconds,
+              endSeconds: trim.endSeconds,
+            )
+          : const <String>[];
+      if (trimInputOptions.isNotEmpty) {
+        appLog(
+          '[FFmpegService] Taglio attivo: ${trim!.startSeconds}s → '
+          '${trim.endSeconds}s (losslessCopy=${trim.losslessCopy})',
+        );
+      }
+
+      // Percorso rapido "taglio lossless" (`-c copy`): valido solo per video,
+      // senza watermark, con container di output identico a quello di input e
+      // nessun filtro/ricodifica richiesta. In caso contrario si ricade nel
+      // pipeline di ricodifica normale (che rispetta comunque il trim).
+      final canLosslessCopyTrim = mediaType == MediaType.video &&
+          !isAudioExtraction &&
+          trimInputOptions.isNotEmpty &&
+          watermark == null &&
+          trim!.losslessCopy &&
+          p.extension(conversionInputPath).toLowerCase() ==
+              p.extension(sanitizedOutputPath).toLowerCase() &&
+          videoFilters.hasActiveFilters == false;
+
+      if (canLosslessCopyTrim) {
+        final copyCommand = <String>[
+          FFmpegPaths.ffmpegPath,
+          '-y',
+          '-loglevel', 'warning',
+          ...trimInputOptions,
+          '-i', conversionInputPath,
+          '-c', 'copy',
+          sanitizedOutputPath,
+        ];
+        appLog('[FFmpegService] Taglio lossless via -c copy');
+        onProgress(0.12, 'phase.trim_copy');
+        try {
+          return await _runFFmpegCommand(
+            taskId: taskId,
+            command: copyCommand,
+            inputPath: conversionInputPath,
+            outputPath: sanitizedOutputPath,
+            onProgress: onProgress,
+            useGpu: false,
+          );
+        } catch (e) {
+          appLog('[FFmpegService] Taglio lossless fallito ($e): ripiego su ricodifica');
+        }
+      }
+
       await (_capabilityWarmup ?? Future<void>.value());
       onProgress(0.04, 'phase.checking_acceleration');
       await _checkAvailableFilters();
@@ -415,7 +476,9 @@ class FFmpegService {
             try {
               final f = File(drOutPath);
               if (f.existsSync()) await f.delete();
-            } catch (_) {}
+            } catch (e) {
+              appLog('[FFmpegService] Errore pulendo drunet temp $drOutPath: $e');
+            }
             drunetTempPath = null;
           }
         } else {
@@ -474,6 +537,8 @@ class FFmpegService {
         command = [FFmpegPaths.ffmpegPath, '-y', '-loglevel', 'info'];
         command.addAll(['-analyzeduration', '10000000']);
         command.addAll(['-probesize', '10000000']);
+        // Taglio opzionale: -ss/-t vanno prima di -i per un seek preciso.
+        command.addAll(trimInputOptions);
         command.addAll(['-i', conversionInputPath]);
         safeThreads = _getSafeThreadCount(cpuThreads, false);
         useGpuEncodeVideo = false;
@@ -496,6 +561,8 @@ class FFmpegService {
             appLog('Video: hwaccel decode attivo ($effectiveGpuType)');
           }
         }
+        // Taglio opzionale: -ss/-t vanno prima di -i per un seek preciso.
+        command.addAll(trimInputOptions);
         command.addAll(['-i', conversionInputPath]);
         safeThreads = _getSafeThreadCount(cpuThreads, useGpuEncodeVideo);
         command.addAll(['-threads', safeThreads.toString()]);
@@ -516,6 +583,7 @@ class FFmpegService {
           audioQuality: audioQuality,
           audioCodec: audioCodec,
           audioFilters: audioFilters,
+          trimOptions: trimInputOptions,
         );
       } else {
         switch (mediaType) {
@@ -536,6 +604,7 @@ class FFmpegService {
               useGpu: useGpuEncodeVideo,
               gpuType: effectiveGpuType,
               videoAnalysis: videoAnalysis,
+              watermark: watermark,
             );
             break;
           
@@ -592,7 +661,9 @@ class FFmpegService {
           try {
             final f = File(drunetTempPath);
             if (f.existsSync()) await f.delete();
-          } catch (_) {}
+          } catch (e) {
+            appLog('[FFmpegService] Errore pulendo drunet temp $drunetTempPath: $e');
+          }
         }
       }
     } catch (e) {
@@ -600,7 +671,9 @@ class FFmpegService {
         try {
           final f = File(drunetTempPath);
           if (f.existsSync()) await f.delete();
-        } catch (_) {}
+        } catch (delErr) {
+          appLog('[FFmpegService] Errore pulendo drunet temp $drunetTempPath: $delErr');
+        }
       }
       appLog('Critical error in convertMedia: $e');
       return {
@@ -627,6 +700,7 @@ class FFmpegService {
     required bool useGpu,
     required String gpuType,
     required Map<String, dynamic>? videoAnalysis,
+    WatermarkSettings? watermark,
   }) async {
     appLog('Building optimized video command with analysis...');
 
@@ -639,11 +713,26 @@ class FFmpegService {
       videoAnalysis
     );
     
-    if (videoFilterChain.isNotEmpty) {
+    if (watermark != null && watermark.isValid) {
+      // Watermark: combinato con gli eventuali filtri video esistenti in un
+      // unico grafico -vf (1 input e 1 output, requisito dei filtergraph
+      // semplici). L'audio resta intatto perché non viene toccato da -vf.
+      final baseChain = videoFilterChain.isEmpty
+          ? ''
+          : _optimizeFilterChainForPerformance(videoFilterChain, useGpu);
+      final combined = cmd.buildWatermarkCombinedFilterGraph(
+        baseFilterChain: baseChain,
+        watermark: watermark,
+      );
+      command.addAll(['-vf', combined]);
+      appLog('Watermark + filtri applicati: $combined');
+    } else if (videoFilterChain.isNotEmpty) {
       final optimizedFilterChain = _optimizeFilterChainForPerformance(videoFilterChain, useGpu);
       command.addAll(['-vf', optimizedFilterChain]);
       appLog('Optimized video filters applied: $optimizedFilterChain');
-      
+    }
+
+    if (command.contains('-vf')) {
       command.addAll(['-thread_queue_size', useGpu ? '512' : '384']);
       final filterThreads = cpuThreads.clamp(1, 32);
       command.addAll(['-filter_threads', filterThreads.toString()]);
@@ -720,7 +809,7 @@ class FFmpegService {
       '-max_muxing_queue_size', '1024',
     ]);
     
-    final pixelFormat = _getOptimalPixelFormat(optimizedVideoCodec, useGpu, videoAnalysis);
+    final pixelFormat = _getOptimalPixelFormat(optimizedVideoCodec, useGpu);
     if (pixelFormat != null) {
       command.addAll(['-pix_fmt', pixelFormat]);
       appLog('   Pixel format: $pixelFormat');
@@ -1536,14 +1625,9 @@ class FFmpegService {
   }
 
 
-  String _getDeinterlaceFilter(bool usingGpu) {
-    if (usingGpu) return '';
-    return 'yadif=0:-1:0';
-  }
+  String _getDeinterlaceFilter(bool usingGpu) => cmd.deinterlaceFilter(usingGpu);
 
-  String _getStabilizationFilter() {
-    return 'deshake=rx=16:ry=16';
-  }
+  String _getStabilizationFilter() => cmd.stabilizationFilter;
 
   Future<String?> _getScaleFilter(String inputPath, double upscaleFactor) async {
     if (upscaleFactor <= 1.0) return null;
@@ -1590,108 +1674,17 @@ class FFmpegService {
 
   /// Ottiene il filtro curves per color grading.
   /// Solo preset FFmpeg validi: strong_contrast, increase_contrast, medium_contrast, lighter, darker, vintage, etc.
-  String _getCurvesFilter(String preset) {
-    switch (preset) {
-      case 'contrast':
-        return 'curves=preset=strong_contrast';
-      case 'vivid':
-        return 'curves=preset=increase_contrast';
-      case 'cinematic':
-        return 'curves=preset=medium_contrast';
-      case 'lighter':
-        return 'curves=preset=lighter';
-      case 'darker':
-        return 'curves=preset=darker';
-      case 'vintage':
-        return 'curves=preset=vintage';
-      case 'linear_contrast':
-        return 'curves=preset=linear_contrast';
-      default:
-        return '';
-    }
-  }
+  String _getCurvesFilter(String preset) => cmd.curvesFilter(preset);
 
   /// Ottiene il filtro per i profili colore
-  String _getColorProfileFilter(String profile) {
-    switch (profile) {
-      case 'vivid':
-        // Profilo vivace: aumenta saturazione e contrasto
-        return 'eq=saturation=1.3:contrast=1.1';
-      
-      case 'cinematic':
-        // Profilo cinematografico: contrasto aumentato, saturazione leggermente ridotta
-        return 'eq=contrast=1.15:saturation=0.95:gamma=1.05';
-      
-      case 'bw':
-        // Bianco e nero
-        return 'hue=s=0';
-      
-      case 'sepia':
-        // Effetto seppia
-        return 'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131';
-      
-      case 'cool':
-        // Tonalità fredde (blu)
-        return 'colorbalance=rs=0.9:gs=1.0:bs=1.1';
-      
-      case 'warm':
-        // Tonalità calde (arancione/rosso)
-        return 'colorbalance=rs=1.1:gs=1.0:bs=0.9';
-      
-      default:
-        return '';
-    }
-  }
+  String _getColorProfileFilter(String profile) => cmd.colorProfileFilter(profile);
 
   /// Semplifica la catena di filtri per evitare blocchi
   /// Rimuove filtri troppo pesanti o riduce la complessità
-  String _simplifyFilterChain(String filterChain) {
-    if (filterChain.isEmpty) return filterChain;
-    
-    final filters = filterChain.split(',');
-    final simplified = <String>[];
-    int filterCount = 0;
-    const maxFilters = 5;  // Limite massimo di filtri per evitare blocchi
-    
-    for (final filter in filters) {
-      final trimmed = filter.trim();
-      if (trimmed.isEmpty) continue;
-      
-      // Salta filtri troppo pesanti o complessi
-      if (trimmed.contains('nlmeans')) {
-        // nlmeans è troppo pesante, salta
-        appLog('   Rimuovendo nlmeans dalla catena (troppo pesante)');
-        continue;
-      }
-      
-      if (trimmed.contains('zscale') && filterChain.contains('tonemap')) {
-        // HDR tone mapping è troppo complesso, salta
-        appLog('   Rimuovendo HDR tone mapping dalla catena (troppo pesante)');
-        continue;
-      }
-      
-      // Limita il numero totale di filtri
-      if (filterCount >= maxFilters) {
-        appLog('   Limite filtri raggiunto ($maxFilters), saltando filtri aggiuntivi');
-        break;
-      }
-      
-      simplified.add(trimmed);
-      filterCount++;
-    }
-    
-    return simplified.join(',');
-  }
+  String _simplifyFilterChain(String filterChain) => cmd.simplifyFilterChain(filterChain);
 
-  String _combineFilterStages(List<List<String>> stages, bool usingGpu) {
-    final allFilters = <String>[];
-    for (final stage in stages) {
-      allFilters.addAll(stage);
-    }
-    
-    if (allFilters.isEmpty) return '';
-    return allFilters.join(',');
-  }
+  String _combineFilterStages(List<List<String>> stages, bool usingGpu) =>
+      cmd.combineFilterStages(stages);
   
   /// Ottimizza la catena di filtri per migliori prestazioni
   String _optimizeFilterChainForPerformance(String filterChain, bool usingGpu) {
@@ -1942,6 +1935,7 @@ class FFmpegService {
     required int audioQuality,
     required String audioCodec,
     required AudioFilters audioFilters,
+    List<String> trimOptions = const [],
   }) {
     final outputExt = outputPath.toLowerCase().split('.').last;
     
@@ -1950,6 +1944,7 @@ class FFmpegService {
       final audioFilterChain = buildAudioFilterChain(audioFilters);
       final command = <String>[
         FFmpegPaths.ffmpegPath, '-y', '-loglevel', 'warning',
+        ...trimOptions,   // -ss/-t prima di -i per il seek preciso
         '-i', inputPath,
         '-vn',           // Solo audio, no video
         '-acodec', 'pcm_s16le',  // PCM 16-bit per WAV
@@ -1965,6 +1960,7 @@ class FFmpegService {
     // MP3 e altri formati: comando standard
     final command = <String>[
       FFmpegPaths.ffmpegPath, '-y', '-loglevel', 'warning',
+      ...trimOptions,   // -ss/-t prima di -i per il seek preciso
       '-i', inputPath,
       '-vn',
     ];
@@ -2531,25 +2527,10 @@ class FFmpegService {
     return args;
   }
 
-  int _getSafeThreadCount(int requestedThreads, bool usingGpu) {
-    final platform = Platform.numberOfProcessors.clamp(1, 256);
-    final gpuSuggested = (platform / 2).round().clamp(2, 16);
-    // 0 = automatico: usa tutti i logical processor (vecchi e nuovi CPU, laptop e workstation)
-    if (requestedThreads == 0) {
-      final chosen = usingGpu ? gpuSuggested : platform;
-      appLog(
-        'Thread FFmpeg (-threads): $chosen (tutti i logical processor; '
-        'GPU encode: $usingGpu)',
+  int _getSafeThreadCount(int requestedThreads, bool usingGpu) => cmd.safeThreadCount(
+        requestedThreads: requestedThreads,
+        usingGpu: usingGpu,
       );
-      return chosen;
-    }
-    final cappedMax = usingGpu ? gpuSuggested : platform;
-    final capped = requestedThreads.clamp(1, cappedMax);
-    appLog(
-      'Thread FFmpeg: $capped (richiesti: $requestedThreads, max: $cappedMax)',
-    );
-    return capped;
-  }
   
   /// Metodo per convertire con sovrascrittura esplicita
   Future<Map<String, dynamic>> convertMediaWithOverwrite({
@@ -2572,6 +2553,8 @@ class FFmpegService {
     required bool overwriteExisting,
     required MediaConvertOnProgress onProgress,
     bool extractAudioFromVideo = false,
+    TrimSettings? trim,
+    WatermarkSettings? watermark,
   }) async {
     // Chiama il metodo normale di conversione con sovrascrittura abilitata
     return convertMedia(
@@ -2594,6 +2577,8 @@ class FFmpegService {
       overwriteExisting: overwriteExisting,
       onProgress: onProgress,
       extractAudioFromVideo: extractAudioFromVideo,
+      trim: trim,
+      watermark: watermark,
     );
   }
 
@@ -2831,7 +2816,7 @@ class FFmpegService {
         final safeCommand = _buildSafeHardwareRetryCommand(command);
         if (!_commandsEquivalent(command, safeCommand)) {
           appLog('[FFmpeg] Retry safe hardware profile (unsupported HW option)');
-          return _runFFmpegCommand(
+          return await _runFFmpegCommand(
             taskId: taskId,
             command: safeCommand,
             inputPath: inputPath,
@@ -2851,7 +2836,7 @@ class FFmpegService {
         final minimalGpuCommand = _buildMinimalGpuRetryCommand(command);
         if (!_commandsEquivalent(command, minimalGpuCommand)) {
           appLog('[FFmpeg] Retry minimal GPU profile');
-          return _runFFmpegCommand(
+          return await _runFFmpegCommand(
             taskId: taskId,
             command: minimalGpuCommand,
             inputPath: inputPath,
@@ -2867,7 +2852,7 @@ class FFmpegService {
         final cpuFallbackCommand = _buildCpuFallbackRetryCommand(command);
         if (!_commandsEquivalent(command, cpuFallbackCommand)) {
           appLog('[FFmpeg] Retry CPU fallback profile');
-          return _runFFmpegCommand(
+          return await _runFFmpegCommand(
             taskId: taskId,
             command: cpuFallbackCommand,
             inputPath: inputPath,
@@ -3170,83 +3155,14 @@ class FFmpegService {
     return true;
   }
 
-  List<String> _buildSafeHardwareRetryCommand(List<String> original) {
-    final dropWithValue = <String>{
-      '-preset',
-      '-rc',
-      '-rc-lookahead',
-      '-temporal-aq',
-      '-spatial-aq',
-      '-aq-strength',
-      '-multipass',
-      '-b_ref_mode',
-      '-surfaces',
-      '-look_ahead',
-      '-look_ahead_depth',
-      '-trellis',
-      '-async_depth',
-      '-preanalysis',
-      '-preanalysis_quality',
-      '-enforce_hrd',
-      '-ref',
-      '-bf',
-      '-rc_mode',
-      '-compression_level',
-      '-low_power',
-      '-max_frame_size',
-      '-usage',
-      '-quality',
-      '-zerolatency',
-      '-gpu',
-      '-global_quality',
-      '-qp',
-      '-realtime',
-      '-allow_sw',
-    };
-    final out = <String>[];
-    for (var i = 0; i < original.length; i++) {
-      final token = original[i];
-      if (dropWithValue.contains(token)) {
-        i += 1;
-        continue;
-      }
-      out.add(token);
-    }
-    return out;
-  }
+  List<String> _buildSafeHardwareRetryCommand(List<String> original) =>
+      cmd.safeHardwareRetryCommand(original);
 
-  List<String> _buildMinimalGpuRetryCommand(List<String> original) {
-    final out = _buildSafeHardwareRetryCommand(original);
-    final cidx = out.indexOf('-c:v');
-    if (cidx >= 0 && cidx + 1 < out.length) {
-      final current = out[cidx + 1];
-      if (current.contains('nvenc')) {
-        out[cidx + 1] = 'h264_nvenc';
-      } else if (current.contains('qsv')) {
-        out[cidx + 1] = 'h264_qsv';
-      } else if (current.contains('amf')) {
-        out[cidx + 1] = 'h264_amf';
-      } else if (current.contains('vaapi')) {
-        out[cidx + 1] = 'h264_vaapi';
-      }
-    }
-    return out;
-  }
+  List<String> _buildMinimalGpuRetryCommand(List<String> original) =>
+      cmd.minimalGpuRetryCommand(original);
 
-  List<String> _buildCpuFallbackRetryCommand(List<String> original) {
-    final out = <String>[];
-    for (var i = 0; i < original.length; i++) {
-      final t = original[i];
-      if (t == '-c:v') {
-        out.add(t);
-        out.add('libx264');
-        i += 1;
-        continue;
-      }
-      out.add(t);
-    }
-    return _buildSafeHardwareRetryCommand(out);
-  }
+  List<String> _buildCpuFallbackRetryCommand(List<String> original) =>
+      cmd.cpuFallbackRetryCommand(original);
 
   _EncodePolicy _resolveEncodePolicy(
     String codec,
@@ -3282,98 +3198,18 @@ class FFmpegService {
     return _EncodePolicy.balanced;
   }
   
-  String _getNvencPreset(String preset) {
-    switch (preset) {
-      case 'fast':
-        return 'p1';
-      case 'medium':
-        return 'p4';
-      case 'slow':
-        return 'p6';
-      case 'high_quality':
-        return 'p7';
-      default:
-        return 'p4';
-    }
-  }
-  
-  String _getQsvPreset(String preset) {
-    switch (preset) {
-      case 'fast':
-        return 'veryfast';
-      case 'medium':
-        return 'medium';
-      case 'slow':
-        return 'slow';
-      case 'high_quality':
-        return 'veryslow';
-      default:
-        return 'medium';
-    }
-  }
-  
-  String _getAmfPreset(String preset) {
-    switch (preset) {
-      case 'fast':
-        return 'speed';
-      case 'medium':
-        return 'balanced';
-      case 'slow':
-        return 'quality';
-      case 'high_quality':
-        return 'quality';
-      default:
-        return 'balanced';
-    }
-  }
-  
-  String _getVaapiPreset(String preset) {
-    switch (preset) {
-      case 'fast':
-        return '1';
-      case 'medium':
-        return '4';
-      case 'slow':
-        return '6';
-      case 'high_quality':
-        return '8';
-      default:
-        return '4';
-    }
-  }
+  String _getNvencPreset(String preset) => cmd.nvencPreset(preset);
+
+  String _getQsvPreset(String preset) => cmd.qsvPreset(preset);
+
+  String _getAmfPreset(String preset) => cmd.amfPreset(preset);
+
+  String _getVaapiPreset(String preset) => cmd.vaapiPreset(preset);
   
   /// Ottiene il pixel format ottimale per il codec
   /// Keeps the original pixel format when possible to avoid darkening conversions
-  String? _getOptimalPixelFormat(String codec, bool useGpu, Map<String, dynamic>? analysis) {
-    // Per codec software, preserva il formato originale invece di forzare yuv420p
-    // La conversione può causare problemi di luminosità
-    if (!useGpu) {
-      // Solo se il codec richiede esplicitamente un formato specifico
-      return null; // Preserva originale
-    }
-    
-    // Per codec hardware, usa il formato richiesto ma solo se necessario
-    if (codec.contains('nvenc')) {
-      // NVENC supporta nv12 (YUV420) e p010le (10-bit)
-      // Usa nv12 solo se necessario, altrimenti preserva
-      return 'nv12';
-    } else if (codec.contains('qsv')) {
-      // QSV supporta nv12
-      return 'nv12';
-    } else if (codec.contains('amf')) {
-      // AMF supporta nv12
-      return 'nv12';
-    } else if (codec.contains('vaapi')) {
-      // VAAPI supporta nv12
-      return 'nv12';
-    } else if (codec.contains('videotoolbox')) {
-      // VideoToolbox gestisce automaticamente
-      return null; // Lascia che VideoToolbox scelga
-    }
-    
-    // Fallback: preserva originale invece di forzare yuv420p
-    return null;
-  }
+  String? _getOptimalPixelFormat(String codec, bool useGpu) =>
+      cmd.optimalPixelFormat(codec, useGpu);
 
   Future<Map<String, dynamic>> getGpuAccelerationInfo() async {
     await _checkGpuAcceleration();
@@ -3420,6 +3256,224 @@ class FFmpegService {
     if (process != null) {
       process.kill();
       _activeProcesses.remove(taskId);
+    }
+  }
+
+  /// Estrae frame dal video come immagini PNG in una cartella.
+  ///
+  /// Due modalità:
+  /// - [useSceneDetection] = true: usa i timestamp restituiti da
+  ///   [SceneDetectionService.detectScenes] (un passo FFmpeg per timestamp).
+  /// - false: estrazione a intervallo fisso con un singolo passo
+  ///   `-vf fps=1/<interval>,scale=W:-2` e pattern di output `prefix%04d.png`.
+  ///
+  /// Se la detection scene fallisce (es. Python non disponibile) si ripiega
+  /// automaticamente sull'estrazione a intervallo. Il trim viene rispettato
+  /// quando presente.
+  Future<Map<String, dynamic>> extractFrames({
+    required String taskId,
+    required String inputPath,
+    required String outputDirectory,
+    FrameExtractionSettings settings = const FrameExtractionSettings(),
+    TrimSettings? trim,
+    bool useSceneDetection = false,
+    MediaConvertOnProgress? onProgress,
+  }) async {
+    final progress = onProgress ?? (double p, String m, {double? processingFps}) {};
+    try {
+      if (!await File(inputPath).exists()) {
+        return {'success': false, 'error': 'File non trovato: $inputPath'};
+      }
+
+      // Assicura che la cartella di output esista.
+      final outDir = Directory(outputDirectory);
+      if (!outDir.existsSync()) {
+        await outDir.create(recursive: true);
+      }
+
+      final trimOptions = (trim != null && trim.isValid)
+          ? cmd.buildTrimInputOptions(
+              startSeconds: trim.startSeconds,
+              endSeconds: trim.endSeconds,
+            )
+          : const <String>[];
+
+      final maxFrames = settings.maxFrames > 0 ? settings.maxFrames : 50;
+      final prefix = settings.prefix.isEmpty ? 'frame_' : settings.prefix;
+
+      // Modalità scene-based con ripiego automatico su intervallo fisso.
+      if (useSceneDetection) {
+        try {
+          final scenesResult = await SceneDetectionService.detectScenes(
+            videoPath: inputPath,
+          );
+          final scenes = scenesResult['scenes'] as List<dynamic>? ?? [];
+          final timestamps = <double>[];
+          for (final scene in scenes) {
+            if (scene is Map && scene['start_time'] is num) {
+              final t = (scene['start_time'] as num).toDouble();
+              if (trim == null || !trim.isValid) {
+                timestamps.add(t);
+              } else if (t >= trim.startSeconds - 0.5 &&
+                  t < trim.endSeconds + 0.5) {
+                timestamps.add(t);
+              }
+            }
+          }
+          final capped = timestamps.length > maxFrames
+              ? timestamps.sublist(0, maxFrames)
+              : timestamps;
+
+          if (capped.isNotEmpty) {
+            appLog('[FFmpegService] Estrazione frame scene-based: ${capped.length} frame');
+            var extracted = 0;
+            final total = capped.length;
+            for (var i = 0; i < capped.length; i++) {
+              final outPath = p.join(
+                outputDirectory,
+                '$prefix${i.toString().padLeft(4, '0')}.png',
+              );
+              // -ss dopo l'eventuale -ss/-t del trim non serve: per un singolo
+              // frame si usa solo il timestamp della scena.
+              final frameCommand = <String>[
+                FFmpegPaths.ffmpegPath,
+                '-y',
+                '-loglevel', 'warning',
+                '-ss', cmd.formatTimecode(capped[i]),
+                '-i', inputPath,
+                '-frames:v', '1',
+                '-vf', 'scale=iw:-2',
+                outPath,
+              ];
+              final proc = await Process.start(
+                frameCommand[0],
+                frameCommand.sublist(1),
+              );
+              unawaited(proc.stdout.drain());
+              final code = await proc.exitCode;
+              if (code == 0 && File(outPath).existsSync()) {
+                extracted++;
+              }
+              progress((i + 1) / total, 'Estrazione frame ${i + 1}/$total');
+            }
+            if (extracted > 0) {
+              return {'success': true, 'frames': extracted, 'outputDirectory': outputDirectory};
+            }
+            // Nessun frame estratto: ripiego sull'intervallo fisso.
+            appLog('[FFmpegService] Estrazione scene fallita, ripiego su intervallo fisso');
+          }
+        } catch (e) {
+          appLog('[FFmpegService] Detection scene non disponibile ($e): uso intervallo fisso');
+        }
+      }
+
+      // Modalità intervallo fisso: singolo passo FFmpeg con pattern di output.
+      final interval = settings.intervalSeconds.clamp(0.1, 3600.0);
+      final fpsValue = (1.0 / interval).toStringAsFixed(4).replaceFirstMapped(
+        RegExp(r'\.?0+$'),
+        (m) => '',
+      );
+      final vf = 'fps=$fpsValue,scale=iw:-2';
+
+      final patternPath = p.join(outputDirectory, '$prefix%04d.png');
+      final frameCommand = <String>[
+        FFmpegPaths.ffmpegPath,
+        '-y',
+        '-loglevel', 'warning',
+        ...trimOptions,
+        '-i', inputPath,
+        '-vf', vf,
+        '-frames:v', '$maxFrames',
+        patternPath,
+      ];
+
+      appLog('[FFmpegService] Estrazione frame a intervallo fisso (${interval}s)');
+      final result = await _runFFmpegCommand(
+        taskId: taskId,
+        command: frameCommand,
+        inputPath: inputPath,
+        outputPath: patternPath,
+        onProgress: progress,
+        useGpu: false,
+      );
+
+      // Conta i file realmente prodotti (il pattern %04d non è un file).
+      final produced = outDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.startsWith(p.join(outputDirectory, prefix)))
+          .toList();
+
+      if (produced.isEmpty && result['success'] != true) {
+        return {'success': false, 'error': result['error'] ?? 'Estrazione frame fallita'};
+      }
+      return {
+        'success': true,
+        'frames': produced.length,
+        'outputDirectory': outputDirectory,
+      };
+    } catch (e) {
+      appLog('[FFmpegService] extractFrames errore: $e');
+      return {'success': false, 'error': '$e'};
+    }
+  }
+
+  /// Crea una GIF animata da un segmento del video.
+  ///
+  /// Usa il grafico due-pass palette di [cmd.buildGifFilterGraph] in un unico
+  /// `-vf` (split/palettegen/paletteuse) per qualità ottimali su GIF grandi.
+  /// Start/end definiscono il segmento tramite `-ss`/`-to` applicati al
+  /// seeked input (`-ss` prima di `-i`, durata con `-t`).
+  Future<Map<String, dynamic>> createGif({
+    required String taskId,
+    required String inputPath,
+    required String outputPath,
+    GifSettings settings = const GifSettings(),
+    MediaConvertOnProgress? onProgress,
+  }) async {
+    final progress = onProgress ?? (double p, String m, {double? processingFps}) {};
+    try {
+      if (!await File(inputPath).exists()) {
+        return {'success': false, 'error': 'File non trovato: $inputPath'};
+      }
+
+      final gifFilter = cmd.buildGifFilterGraph(settings);
+      if (gifFilter.isEmpty) {
+        return {'success': false, 'error': 'Impostazioni GIF non valide'};
+      }
+
+      // Trim via -ss/-t prima di -i (mai -to rispetto all'input seekato).
+      final trimOptions = settings.startSeconds > 0 || settings.endSeconds > settings.startSeconds
+          ? cmd.buildTrimInputOptions(
+              startSeconds: settings.startSeconds,
+              endSeconds: settings.endSeconds,
+            )
+          : const <String>[];
+
+      final command = <String>[
+        FFmpegPaths.ffmpegPath,
+        '-y',
+        '-loglevel', 'warning',
+        ...trimOptions,
+        '-i', inputPath,
+        '-vf', gifFilter,
+        outputPath,
+      ];
+
+      appLog('[FFmpegService] Creazione GIF: $command');
+      final result = await _runFFmpegCommand(
+        taskId: taskId,
+        command: command,
+        inputPath: inputPath,
+        outputPath: outputPath,
+        onProgress: progress,
+        useGpu: false,
+      );
+
+      return result;
+    } catch (e) {
+      appLog('[FFmpegService] createGif errore: $e');
+      return {'success': false, 'error': '$e'};
     }
   }
 
