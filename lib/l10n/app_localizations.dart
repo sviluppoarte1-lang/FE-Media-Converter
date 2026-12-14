@@ -2515,65 +2515,353 @@ abstract class AppLocalizations {
   /// **'Enable DRUNet (images)'**
   String get enableDRUNet;
 
-  /// Modalità di output selezionata.
-  String get conversionModeLabel;
-  String get modeConvert;
-  String get modeExtractFrames;
-  String get modeMakeGif;
+  /// No description provided for @editorTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get editorTab;
 
-  /// Taglio e segmento
-  String get trimSectionTitle;
-  String get trimStartLabel;
-  String get trimEndLabel;
-  String get trimTimecodeHelp;
-  String get trimLosslessLabel;
-  String get trimLosslessSubtitle;
+  /// No description provided for @videoEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Editor'**
+  String get videoEditorTitle;
 
-  /// Estrazione frame
-  String get framesSectionTitle;
-  String get framesPrefixLabel;
-  String get framesMaxLabel;
-  String get framesIntervalLabel;
-  String get framesSceneDetectionLabel;
-  String get framesSceneDetectionSubtitle;
+  /// No description provided for @editorNoClip.
+  ///
+  /// In en, this message translates to:
+  /// **'No clip loaded. Select a video clip to start editing.'**
+  String get editorNoClip;
 
-  /// Creazione GIF
-  String get gifSectionTitle;
-  String get gifStartLabel;
-  String get gifEndLabel;
-  String get gifFpsLabel;
-  String get gifWidthLabel;
+  /// No description provided for @selectVideoClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Video Clip'**
+  String get selectVideoClip;
 
-  /// Watermark
+  /// No description provided for @markStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark start'**
+  String get markStart;
+
+  /// No description provided for @markEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark end'**
+  String get markEnd;
+
+  /// No description provided for @cutSegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut segment'**
+  String get cutSegment;
+
+  /// No description provided for @copySegment.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy segment'**
+  String get copySegment;
+
+  /// No description provided for @pasteClips.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste clips'**
+  String get pasteClips;
+
+  /// No description provided for @nothingToPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to paste.'**
+  String get nothingToPaste;
+
+  /// No description provided for @segmentCutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment cut and added to the file selection.'**
+  String get segmentCutDone;
+
+  /// No description provided for @segmentCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment copied to clipboard.'**
+  String get segmentCopied;
+
+  /// No description provided for @clipsPasted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} clip(s) pasted into the file selection.'**
+  String clipsPasted(int count);
+
+  /// No description provided for @playLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playLabel;
+
+  /// No description provided for @watermarkSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermark'**
   String get watermarkSectionTitle;
+
+  /// No description provided for @watermarkSelectFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select watermark file...'**
   String get watermarkSelectFile;
+
+  /// No description provided for @watermarkPositionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
   String get watermarkPositionLabel;
+
+  /// No description provided for @watermarkOpacityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity (0-1)'**
   String get watermarkOpacityLabel;
+
+  /// No description provided for @watermarkScaleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale (relative to video width)'**
   String get watermarkScaleLabel;
 
-  /// Posizioni watermark.
+  /// No description provided for @posTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Top left'**
   String get posTopLeft;
+
+  /// No description provided for @posTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Top right'**
   String get posTopRight;
+
+  /// No description provided for @posBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom left'**
   String get posBottomLeft;
+
+  /// No description provided for @posBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom right'**
   String get posBottomRight;
+
+  /// No description provided for @posCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
   String get posCenter;
 
-  /// Preset e denominazione automatica.
-  String get savePresetTitle;
-  String get presetNameLabel;
-  String get presetNameHint;
-  String get presetSavedMessage;
-  String get presetDeletedMessage;
+  /// No description provided for @applyPresetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to apply'**
   String get applyPresetAction;
-  String get presetsTitle;
-  String get presetsEmptyMessage;
-  String get outputNamingTitle;
-  String get outputNamingLabel;
-  String get outputNamingTokensHelp;
 
-  /// Generici.
-  String get save;
+  /// No description provided for @conversionModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Output mode'**
+  String get conversionModeLabel;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
   String get delete;
+
+  /// No description provided for @framesIntervalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval between frames (seconds)'**
+  String get framesIntervalLabel;
+
+  /// No description provided for @framesMaxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum number of frames'**
+  String get framesMaxLabel;
+
+  /// No description provided for @framesPrefixLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Filename prefix (e.g. frame_)'**
+  String get framesPrefixLabel;
+
+  /// No description provided for @framesSceneDetectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene change detection'**
+  String get framesSceneDetectionLabel;
+
+  /// No description provided for @framesSceneDetectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use scene cuts instead of a fixed interval to pick keyframes.'**
+  String get framesSceneDetectionSubtitle;
+
+  /// No description provided for @framesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame extraction'**
+  String get framesSectionTitle;
+
+  /// No description provided for @gifEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End time (HH:MM:SS)'**
+  String get gifEndLabel;
+
+  /// No description provided for @gifFpsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame rate (fps)'**
+  String get gifFpsLabel;
+
+  /// No description provided for @gifSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GIF creation'**
+  String get gifSectionTitle;
+
+  /// No description provided for @gifStartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time (HH:MM:SS)'**
+  String get gifStartLabel;
+
+  /// No description provided for @gifWidthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Width in pixels (e.g. 480)'**
+  String get gifWidthLabel;
+
+  /// No description provided for @modeConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get modeConvert;
+
+  /// No description provided for @modeExtractFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract frames'**
+  String get modeExtractFrames;
+
+  /// No description provided for @modeMakeGif.
+  ///
+  /// In en, this message translates to:
+  /// **'Make GIF'**
+  String get modeMakeGif;
+
+  /// No description provided for @outputNamingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Naming pattern'**
+  String get outputNamingLabel;
+
+  /// No description provided for @outputNamingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Output file naming'**
+  String get outputNamingTitle;
+
+  /// No description provided for @outputNamingTokensHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Available tokens: {name} filename, {ext} extension, {date} date, {time} time.'**
+  String outputNamingTokensHelp(Object date, Object ext, Object name, Object time);
+
+  /// No description provided for @presetDeletedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset deleted.'**
+  String get presetDeletedMessage;
+
+  /// No description provided for @presetNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. My custom settings'**
+  String get presetNameHint;
+
+  /// No description provided for @presetNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get presetNameLabel;
+
+  /// No description provided for @presetSavedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset saved.'**
+  String get presetSavedMessage;
+
+  /// No description provided for @presetsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No presets saved yet.'**
+  String get presetsEmptyMessage;
+
+  /// No description provided for @presetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved presets'**
+  String get presetsTitle;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @savePresetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save preset'**
+  String get savePresetTitle;
+
+  /// No description provided for @trimEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End time (HH:MM:SS)'**
+  String get trimEndLabel;
+
+  /// No description provided for @trimLosslessLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless copy (no re-encode)'**
+  String get trimLosslessLabel;
+
+  /// No description provided for @trimLosslessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only available if the stream can be copied directly. May not work with some codecs.'**
+  String get trimLosslessSubtitle;
+
+  /// No description provided for @trimSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim & segment'**
+  String get trimSectionTitle;
+
+  /// No description provided for @trimStartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time (HH:MM:SS)'**
+  String get trimStartLabel;
+
+  /// No description provided for @trimTimecodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use HH:MM:SS or MM:SS. Leave blank to use the whole file.'**
+  String get trimTimecodeHelp;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1285,91 +1285,180 @@ class AppLocalizationsIt extends AppLocalizations {
   String get enableDRUNet => 'Abilita DRUNet (immagini)';
 
   @override
-  String get conversionModeLabel => 'Modalità di output';
+  String get editorTab => 'Editor';
+
   @override
-  String get modeConvert => 'Converti';
+  String get videoEditorTitle => 'Editor video';
+
   @override
-  String get modeExtractFrames => 'Estrai frame';
+  String get editorNoClip => 'Nessuna clip caricata. Seleziona una clip video per iniziare a modificare.';
+
   @override
-  String get modeMakeGif => 'Crea GIF';
+  String get selectVideoClip => 'Scegli clip video';
+
   @override
-  String get trimSectionTitle => 'Taglio e segmento';
+  String get markStart => 'Segna inizio';
+
   @override
-  String get trimStartLabel => 'Ora di inizio (HH:MM:SS)';
+  String get markEnd => 'Segna fine';
+
   @override
-  String get trimEndLabel => 'Ora di fine (HH:MM:SS)';
+  String get cutSegment => 'Taglia segmento';
+
   @override
-  String get trimTimecodeHelp => 'Usa HH:MM:SS o MM:SS. Lascia vuoto per usare tutto il file.';
+  String get copySegment => 'Copia segmento';
+
   @override
-  String get trimLosslessLabel => 'Copia senza ricodifica (lossless)';
+  String get pasteClips => 'Incolla clip';
+
   @override
-  String get trimLosslessSubtitle => 'Disponibile solo se lo stream può essere copiato direttamente. Potrebbe non funzionare con alcuni codec.';
+  String get nothingToPaste => 'Niente da incollare.';
+
   @override
-  String get framesSectionTitle => 'Estrazione frame';
+  String get segmentCutDone => 'Segmento tagliato e aggiunto alla selezione file.';
+
   @override
-  String get framesPrefixLabel => 'Prefisso nome file (es. frame_)';
+  String get segmentCopied => 'Segmento copiato negli appunti.';
+
   @override
-  String get framesMaxLabel => 'Numero massimo di frame';
+  String clipsPasted(int count) {
+    return '$count clip incollata/e nella selezione file.';
+  }
+
   @override
-  String get framesIntervalLabel => 'Intervallo tra i frame (secondi)';
+  String get playLabel => 'Riproduci';
+
   @override
-  String get framesSceneDetectionLabel => 'Rilevamento cambi di scena';
-  @override
-  String get framesSceneDetectionSubtitle => 'Usa i tagli di scena invece di un intervallo fisso per selezionare i frame chiave.';
-  @override
-  String get gifSectionTitle => 'Creazione GIF';
-  @override
-  String get gifStartLabel => 'Ora di inizio (HH:MM:SS)';
-  @override
-  String get gifEndLabel => 'Ora di fine (HH:MM:SS)';
-  @override
-  String get gifFpsLabel => 'Frame al secondo (fps)';
-  @override
-  String get gifWidthLabel => 'Larghezza in pixel (es. 480)';
-  @override
-  String get watermarkSectionTitle => 'Watermark';
+  String get watermarkSectionTitle => 'Filigrana';
+
   @override
   String get watermarkSelectFile => 'Seleziona file filigrana...';
+
   @override
   String get watermarkPositionLabel => 'Posizione';
+
   @override
   String get watermarkOpacityLabel => 'Opacità (0-1)';
+
   @override
   String get watermarkScaleLabel => 'Scala (relativa alla larghezza del video)';
+
   @override
   String get posTopLeft => 'In alto a sinistra';
+
   @override
   String get posTopRight => 'In alto a destra';
+
   @override
   String get posBottomLeft => 'In basso a sinistra';
+
   @override
   String get posBottomRight => 'In basso a destra';
+
   @override
   String get posCenter => 'Al centro';
-  @override
-  String get savePresetTitle => 'Salva preset';
-  @override
-  String get presetNameLabel => 'Nome del preset';
-  @override
-  String get presetNameHint => 'es. Le mie impostazioni';
-  @override
-  String get presetSavedMessage => 'Preset salvato.';
-  @override
-  String get presetDeletedMessage => 'Preset eliminato.';
+
   @override
   String get applyPresetAction => 'Tocca per applicare';
+
   @override
-  String get presetsTitle => 'Preset salvati';
-  @override
-  String get presetsEmptyMessage => 'Nessun preset salvato.';
-  @override
-  String get outputNamingTitle => 'Denominazione file di output';
-  @override
-  String get outputNamingLabel => 'Pattern di denominazione';
-  @override
-  String get outputNamingTokensHelp => 'Token disponibili: {name} nome file, {ext} estensione, {date} data, {time} ora.';
-  @override
-  String get save => 'Salva';
+  String get conversionModeLabel => 'Modalità di output';
+
   @override
   String get delete => 'Elimina';
+
+  @override
+  String get framesIntervalLabel => 'Intervallo tra i frame (secondi)';
+
+  @override
+  String get framesMaxLabel => 'Numero massimo di frame';
+
+  @override
+  String get framesPrefixLabel => 'Prefisso nome file (es. frame_)';
+
+  @override
+  String get framesSceneDetectionLabel => 'Rilevamento cambi di scena';
+
+  @override
+  String get framesSceneDetectionSubtitle => 'Usa i tagli di scena invece di un intervallo fisso per selezionare i frame chiave.';
+
+  @override
+  String get framesSectionTitle => 'Estrazione frame';
+
+  @override
+  String get gifEndLabel => 'Ora di fine (HH:MM:SS)';
+
+  @override
+  String get gifFpsLabel => 'Frame al secondo (fps)';
+
+  @override
+  String get gifSectionTitle => 'Creazione GIF';
+
+  @override
+  String get gifStartLabel => 'Ora di inizio (HH:MM:SS)';
+
+  @override
+  String get gifWidthLabel => 'Larghezza in pixel (es. 480)';
+
+  @override
+  String get modeConvert => 'Converti';
+
+  @override
+  String get modeExtractFrames => 'Estrai frame';
+
+  @override
+  String get modeMakeGif => 'Crea GIF';
+
+  @override
+  String get outputNamingLabel => 'Pattern di denominazione';
+
+  @override
+  String get outputNamingTitle => 'Denominazione file di output';
+
+  @override
+  String outputNamingTokensHelp(Object date, Object ext, Object name, Object time) {
+    return 'Token disponibili: $name nome file, $ext estensione, $date data, $time ora.';
+  }
+
+  @override
+  String get presetDeletedMessage => 'Preset eliminato.';
+
+  @override
+  String get presetNameHint => 'es. Le mie impostazioni';
+
+  @override
+  String get presetNameLabel => 'Nome del preset';
+
+  @override
+  String get presetSavedMessage => 'Preset salvato.';
+
+  @override
+  String get presetsEmptyMessage => 'Nessun preset salvato.';
+
+  @override
+  String get presetsTitle => 'Preset salvati';
+
+  @override
+  String get save => 'Salva';
+
+  @override
+  String get savePresetTitle => 'Salva preset';
+
+  @override
+  String get trimEndLabel => 'Ora di fine (HH:MM:SS)';
+
+  @override
+  String get trimLosslessLabel => 'Copia senza ricodifica (lossless)';
+
+  @override
+  String get trimLosslessSubtitle => 'Disponibile solo se lo stream può essere copiato direttamente. Potrebbe non funzionare con alcuni codec.';
+
+  @override
+  String get trimSectionTitle => 'Taglio e segmento';
+
+  @override
+  String get trimStartLabel => 'Ora di inizio (HH:MM:SS)';
+
+  @override
+  String get trimTimecodeHelp => 'Usa HH:MM:SS o MM:SS. Lascia vuoto per usare tutto il file.';
 }

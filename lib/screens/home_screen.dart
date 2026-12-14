@@ -16,6 +16,7 @@ import 'package:video_converter_pro/providers/settings_provider.dart';
 import 'package:video_converter_pro/widgets/conversion_queue.dart';
 import 'package:video_converter_pro/widgets/format_selector.dart';
 import 'package:video_converter_pro/widgets/quality_settings.dart';
+import 'package:video_converter_pro/widgets/video_editor_panel.dart';
 import 'package:video_converter_pro/widgets/video_filters_panel.dart';
 import 'package:video_converter_pro/widgets/media_type_selector.dart';
 import 'package:video_converter_pro/widgets/audio_filters_panel.dart';
@@ -182,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     
     if (widget.initialFiles != null && widget.initialFiles!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -305,15 +306,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   controller: _tabController,
                   tabs: [
                     Tab(icon: const Icon(Icons.video_library), text: l10n.conversion),
+                    Tab(icon: const Icon(Icons.content_cut), text: l10n.editorTab),
                     Tab(icon: const Icon(Icons.playlist_play), text: l10n.queue),
                   ],
                 ),
                 Expanded(
                   child: TabBarView(
                     controller: _tabController,
-                    children: const [
-                      _ConversionTab(),
-                      _QueueTab(),
+                    children: [
+                      const _ConversionTab(),
+                      _EditorTab(),
+                      const _QueueTab(),
                     ],
                   ),
                 ),
@@ -1067,6 +1070,30 @@ class _ConversionTabState extends State<_ConversionTab> {
   }
 }
 
+class _EditorTab extends StatelessWidget {
+  const _EditorTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final conversionState = context.read<ConversionStateProvider>();
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: VideoEditorPanel(
+        onClipsAddedToSelection: (paths) {
+          if (paths.isEmpty) return;
+          conversionState.addFiles(paths);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.filesSelected(paths.length)),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _QueueTab extends StatelessWidget {
   const _QueueTab();
 
@@ -1367,7 +1394,9 @@ class __SettingsDialogContentState extends State<_SettingsDialogContent> {
                       labelText: l10n.outputNamingLabel,
                       hintText: '{name}_converted',
                       border: const OutlineInputBorder(),
-                      helperText: l10n.outputNamingTokensHelp,
+                      // La stringa contiene letteralmente i token tra graffe;
+                      // passiamo i valori literalmente come parametri ICU.
+                      helperText: l10n.outputNamingTokensHelp('{date}', '{ext}', '{name}', '{time}'),
                     ),
                   ),
                 ],
