@@ -50,7 +50,7 @@ class QualitySettings extends StatelessWidget {
           // Menu a tendina: Video Quality
           if (mediaType == MediaType.video)
             ExpansionTile(
-              initiallyExpanded: true,
+              initiallyExpanded: false,
               leading: const Icon(Icons.hd, color: Colors.blue),
               title: Text(
                 l10n.videoQuality.trim().replaceAll(':', '').trim(),
@@ -105,7 +105,7 @@ class QualitySettings extends StatelessWidget {
             ),
           // Menu a tendina: Audio Quality
           ExpansionTile(
-            initiallyExpanded: mediaType != MediaType.video,
+            initiallyExpanded: false,
             leading: const Icon(Icons.audiotrack, color: Colors.blue),
             title: Text(
               l10n.audioQuality.trim().replaceAll(':', '').trim(),

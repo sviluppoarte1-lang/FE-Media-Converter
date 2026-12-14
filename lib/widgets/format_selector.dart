@@ -48,7 +48,7 @@ class FormatSelector extends StatelessWidget {
         // Menu a tendina: Output Format (Video / Audio / Image)
         Card(
           child: ExpansionTile(
-            initiallyExpanded: true,
+            initiallyExpanded: false,
             leading: Icon(
               mediaType == MediaType.video ? Icons.video_file : (mediaType == MediaType.audio ? Icons.audiotrack : Icons.image),
               color: Colors.blue,

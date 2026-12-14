@@ -22,7 +22,7 @@ class VideoFiltersPanel extends StatefulWidget {
 
 class _VideoFiltersPanelState extends State<VideoFiltersPanel> {
   late VideoFilters _filters;
-  bool _expanded = true;
+  bool _expanded = false;
   Map<String, dynamic>? _qualityAnalysis;
   bool _isAnalyzingQuality = false;
   List<String> _detectedIssues = [];
@@ -220,7 +220,7 @@ class _VideoFiltersPanelState extends State<VideoFiltersPanel> {
               _buildCollapsibleSection(
                 title: l10n.qualityAndDetails,
                 icon: Icons.hd,
-                initiallyExpanded: true,
+                initiallyExpanded: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
