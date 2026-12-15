@@ -18,10 +18,15 @@ class VideoEditorPanel extends StatefulWidget {
   /// principale dell'app (scheda Conversione).
   final void Function(List<String> paths) onClipsAddedToSelection;
 
+  /// Callback verso home_screen: sostituisce la clip sorgente con il segmento
+  /// appena tagliato nella selezione file (scheda Conversione).
+  final void Function(String oldPath, String newPath)? onClipReplacedInSelection;
+
   const VideoEditorPanel({
     super.key,
     this.initialClipPath,
     required this.onClipsAddedToSelection,
+    this.onClipReplacedInSelection,
   });
 
   @override
@@ -64,6 +69,16 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
     super.initState();
     if (widget.initialClipPath != null) {
       _loadClip(widget.initialClipPath!);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant VideoEditorPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Se la selezione principale cambia file, sincronizza l'editor.
+    final newClip = widget.initialClipPath;
+    if (newClip != null && newClip != _clipPath) {
+      _loadClip(newClip);
     }
   }
 
@@ -411,7 +426,10 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
 
       if (!mounted) return;
       if (resultPath != null) {
-        widget.onClipsAddedToSelection([resultPath]);
+        // Il segmento sostituisce la clip sorgente nella selezione file e
+        // diventa anche la clip attiva nell'editor.
+        widget.onClipReplacedInSelection?.call(_clipPath!, resultPath);
+        _loadClip(resultPath);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.segmentCutDone)),
         );
@@ -511,99 +529,131 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
     super.build(context);
     final l10n = AppLocalizations.of(context)!;
 
+    // Layout adattivo: usa tutta la larghezza disponibile, limita l'altezza
+    // del preview alla porzione rimasta così i comandi restano visibili
+    // sia in finestra che a tutto schermo.
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.videoEditorTitle,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const headerHeight = 84.0; // titolo + clip row
+            const controlsHeight = 96.0; // player + segmento
+            // Altezza disponibile per il preview dopo gli elementi fissi.
+            final maxHeightForPreview =
+                constraints.maxHeight - headerHeight - controlsHeight - 24;
 
-            // Clip corrente / scelta file
-            Row(
-              children: [
-                const Icon(Icons.movie_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _clipPath ?? l10n.editorNoClip,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.grey.shade600),
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.videoEditorTitle,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _pickClip,
-                  icon: const Icon(Icons.folder_open, size: 18),
-                  label: Text(l10n.selectVideoClip),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
-            if (_loadingClip)
-              const Padding(
-                padding: EdgeInsets.all(24.0),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_clipPath == null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32.0),
-                child: Column(
-                  children: [
-                    Icon(Icons.video_library_outlined,
-                        size: 56, color: Colors.grey.shade400),
-                    const SizedBox(height: 12),
-                    Text(l10n.editorNoClip, textAlign: TextAlign.center),
-                    const SizedBox(height: 8),
-                    ElevatedButton.icon(
-                      onPressed: _pickClip,
-                      icon: const Icon(Icons.folder_open),
-                      label: Text(l10n.selectVideoClip),
+                  // Clip corrente / scelta file
+                  Row(
+                    children: [
+                      const Icon(Icons.movie_outlined),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _clipPath ?? l10n.editorNoClip,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _pickClip,
+                        icon: const Icon(Icons.folder_open, size: 18),
+                        label: Text(l10n.selectVideoClip),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (_loadingClip)
+                    const Padding(
+                      padding: EdgeInsets.all(24.0),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_clipPath == null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32.0),
+                      child: Column(
+                        children: [
+                          Icon(Icons.video_library_outlined,
+                              size: 56, color: Colors.grey.shade400),
+                          const SizedBox(height: 12),
+                          Text(l10n.editorNoClip, textAlign: TextAlign.center),
+                          const SizedBox(height: 8),
+                          ElevatedButton.icon(
+                            onPressed: _pickClip,
+                            icon: const Icon(Icons.folder_open),
+                            label: Text(l10n.selectVideoClip),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    // Preview proporzionale alla clip ma mai oltre lo spazio
+                    // disponibile (il padding sotto è di 8px).
+                    Container(
+                      constraints: BoxConstraints(maxHeight: maxHeightForPreview.clamp(120.0, 560.0)),
+                      alignment: Alignment.center,
+                      child: _buildPreview(context),
                     ),
+                    const SizedBox(height: 8),
+                    _buildPlayerControls(context),
+                    const SizedBox(height: 4),
+                    _buildSegmentControls(context),
                   ],
-                ),
-              )
-            else ...[
-              _buildPreview(context),
-              const SizedBox(height: 16),
-              _buildPlayerControls(context),
-              const SizedBox(height: 8),
-              _buildSegmentControls(context),
-            ],
-          ],
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
   Widget _buildPreview(BuildContext context) {
-    return Container(
+    final container = Container(
       decoration: BoxDecoration(
         color: Colors.black87,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: AspectRatio(
-        aspectRatio: _videoWidth / _videoHeight,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            if (_previewPath != null)
-              Image.file(File(_previewPath!), fit: BoxFit.contain)
-            else if (!_extractingPreview)
-              const Icon(Icons.movie_outlined, size: 48, color: Colors.white38),
-            if (_extractingPreview)
-              const SizedBox(
-                width: 20, height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54),
-              ),
-          ],
-        ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (_previewPath != null)
+            Image.file(File(_previewPath!), fit: BoxFit.contain)
+          else if (!_extractingPreview)
+            const Icon(Icons.movie_outlined, size: 48, color: Colors.white38),
+          if (_extractingPreview)
+            const SizedBox(
+              width: 20, height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white54),
+            ),
+        ],
+      ),
+    );
+
+    // FittedBox con contain fa scendere il preview in proporzione quando lo
+    // spazio è più stretto di quanto richiesto dal rapporto della clip, così
+    // si adatta a qualsiasi finestra senza mai sforzare i vincoli del padre.
+    return FittedBox(
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      child: SizedBox(
+        width: _videoWidth.toDouble(),
+        height: _videoHeight.toDouble(),
+        child: container,
       ),
     );
   }

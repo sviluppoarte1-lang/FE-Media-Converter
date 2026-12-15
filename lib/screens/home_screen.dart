@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:video_converter_pro/models/conversion_task.dart';
 import 'package:video_converter_pro/models/frame_export.dart';
@@ -36,6 +37,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 class ConversionStateProvider with ChangeNotifier {
   final List<String> _selectedFiles = [];
+  /// Ultimo file video selezionato: usato per sincronizzare la scheda Editor.
+  String? _lastVideoFile;
   MediaType _selectedMediaType = MediaType.video;
   VideoFilters _currentVideoFilters = VideoFilters.maximumQualityDefaults();
   AudioFilters _currentAudioFilters = AudioFilters();
@@ -48,6 +51,22 @@ class ConversionStateProvider with ChangeNotifier {
   SettingsProvider? _settingsProvider;
 
   List<String> get selectedFiles => _selectedFiles;
+  String? get lastVideoFile => _lastVideoFile;
+
+  /// Sostituisce la selezione: usato dall'editor quando un segmento taglie
+  /// diventa il nuovo file da convertire (sostituisce la clip sorgente).
+  void replaceFile(String oldPath, String newPath) {
+    final idx = _selectedFiles.indexOf(oldPath);
+    if (idx >= 0) {
+      _selectedFiles[idx] = newPath;
+    } else {
+      _selectedFiles.add(newPath);
+    }
+    if (_lastVideoFile == oldPath || _lastVideoFile == null) {
+      _lastVideoFile = newPath;
+    }
+    notifyListeners();
+  }
   MediaType get selectedMediaType => _selectedMediaType;
   VideoFilters get currentVideoFilters => _currentVideoFilters;
   AudioFilters get currentAudioFilters => _currentAudioFilters;
@@ -88,9 +107,16 @@ class ConversionStateProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  static const _videoExtensions = {
+    '.mp4', '.mkv', '.avi', '.mov', '.wmv', '.flv', '.webm', '.m4v', '.mpeg', '.mpg', '.ts', '.3gp'
+  };
+
   void addFiles(List<String> files) {
     for (final f in files) {
       if (!_selectedFiles.contains(f)) _selectedFiles.add(f);
+      // Se è un video, diventa l'ultimo file sincronizzato con l'editor.
+      final ext = p.extension(f).toLowerCase();
+      if (_videoExtensions.contains(ext)) _lastVideoFile = f;
     }
     notifyListeners();
   }
@@ -145,11 +171,13 @@ class ConversionStateProvider with ChangeNotifier {
 
   void clearSelectedFiles() {
     _selectedFiles.clear();
+    _lastVideoFile = null;
     notifyListeners();
   }
 
   void removeFile(String filePath) {
     _selectedFiles.remove(filePath);
+    if (_lastVideoFile == filePath) _lastVideoFile = null;
     notifyListeners();
   }
 
@@ -1075,19 +1103,28 @@ class _EditorTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final conversionState = context.read<ConversionStateProvider>();
+    final conversionState = context.watch<ConversionStateProvider>();
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: VideoEditorPanel(
+        // Selezionando un file nella scheda Conversione, l'editor mostra
+        // automaticamente la clip così da poterla tagliare/copiare/incollare.
+        initialClipPath: conversionState.lastVideoFile,
         onClipsAddedToSelection: (paths) {
           if (paths.isEmpty) return;
-          conversionState.addFiles(paths);
+          // addFiles sincronizza automaticamente i video con l'editor.
+          for (final path in paths) {
+            conversionState.addFiles([path]);
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(AppLocalizations.of(context)!.filesSelected(paths.length)),
               duration: const Duration(seconds: 2),
             ),
           );
+        },
+        onClipReplacedInSelection: (oldPath, newPath) {
+          conversionState.replaceFile(oldPath, newPath);
         },
       ),
     );
