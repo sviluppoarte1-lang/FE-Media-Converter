@@ -388,6 +388,8 @@
   "videoEditorTitle": "Video-Editor",
   "editorNoClip": "Kein Clip geladen. Wähle einen Video-Clip aus, um mit dem Bearbeiten zu beginnen.",
   "selectVideoClip": "Video-Clip auswählen",
+  "editorWholeClip": "Das gesamte Clip wird verwendet",
+  "resetMarkers": "Markierungen zurücksetzen",
   "markStart": "Start markieren",
   "markEnd": "Ende markieren",
   "cutSegment": "Segment schneiden",

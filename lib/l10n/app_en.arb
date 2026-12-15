@@ -426,6 +426,8 @@
   "videoEditorTitle": "Video Editor",
   "editorNoClip": "No clip loaded. Select a video clip to start editing.",
   "selectVideoClip": "Select Video Clip",
+  "editorWholeClip": "Entire clip will be used",
+  "resetMarkers": "Reset markers",
   "markStart": "Mark start",
   "markEnd": "Mark end",
   "cutSegment": "Cut segment",

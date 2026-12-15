@@ -103,7 +103,12 @@ class ConversionStateProvider with ChangeNotifier {
 
   void setSelectedFiles(List<String> files) {
     _selectedFiles.clear();
-    _selectedFiles.addAll(files);
+    for (final f in files) {
+      _selectedFiles.add(f);
+      // Se è un video, diventa l'ultimo file sincronizzato con l'editor.
+      final ext = p.extension(f).toLowerCase();
+      if (_videoExtensions.contains(ext)) _lastVideoFile = f;
+    }
     notifyListeners();
   }
 

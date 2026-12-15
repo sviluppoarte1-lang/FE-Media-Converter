@@ -80,17 +80,14 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2538,6 +2535,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Video Clip'**
   String get selectVideoClip;
+
+  /// No description provided for @editorWholeClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Entire clip will be used'**
+  String get editorWholeClip;
+
+  /// No description provided for @resetMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset markers'**
+  String get resetMarkers;
 
   /// No description provided for @markStart.
   ///

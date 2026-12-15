@@ -660,32 +660,100 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
 
   Widget _buildPlayerControls(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        IconButton.filled(
-          onPressed: _duration > Duration.zero && !_busy ? _togglePlayback : null,
-          icon: Icon(_isPlaying ? Icons.stop : Icons.play_arrow),
-          tooltip: _isPlaying ? l10n.pause : l10n.playLabel,
-        ),
-        const SizedBox(width: 12),
-        Text(
-          '${_formatTime(_position)} / ${_formatTime(_duration)}',
-          style: const TextStyle(fontSize: 13),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Slider(
-            value: (_position.inMilliseconds.toDouble()).clamp(
-                  0, _duration.inMilliseconds.toDouble(),
+        // Timeline con playhead e marcatori in/out visibili.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final totalMs = _duration.inMilliseconds.toDouble().clamp(1.0, double.infinity);
+
+            double xOf(Duration d) =>
+                (d.inMilliseconds / _duration.inMilliseconds).clamp(0.0, 1.0) * width;
+            return Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(trackHeight: 4),
+                  child: Slider(
+                    value: (_position.inMilliseconds.toDouble()).clamp(0.0, totalMs),
+                    max: totalMs,
+                    onChanged: _busy ? null : (v) {
+                      setState(() {
+                        _position = Duration(milliseconds: v.round());
+                      });
+                      _refreshPreview();
+                    },
+                  ),
                 ),
-            max: _duration.inMilliseconds.toDouble().clamp(1, double.infinity),
-            onChanged: _busy ? null : (v) {
-              setState(() {
-                _position = Duration(milliseconds: v.round());
-              });
-              _refreshPreview();
-            },
-          ),
+                // Segmento marcato evidenziato sopra la timeline.
+                if (_inPoint != null)
+                  Positioned(
+                    left: xOf(_inPoint!),
+                    width: _outPoint != null && _outPoint! > _inPoint!
+                        ? xOf(_outPoint!) - xOf(_inPoint!)
+                        : 0,
+                    child: Container(
+                      height: 4,
+                      color: Colors.blueAccent.withValues(alpha: 0.5),
+                    ),
+                  ),
+                // Marcatore "In".
+                if (_inPoint != null)
+                  Positioned(
+                    left: (xOf(_inPoint!) - 2).clamp(0, width - 4),
+                    child: Container(
+                      width: 4, height: 16,
+                      decoration: BoxDecoration(color: Colors.greenAccent, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                // Marcatore "Out".
+                if (_outPoint != null)
+                  Positioned(
+                    left: (xOf(_outPoint!) - 2).clamp(0, width - 4),
+                    child: Container(
+                      width: 4, height: 16,
+                      decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            IconButton.filled(
+              onPressed: _duration > Duration.zero && !_busy ? _togglePlayback : null,
+              icon: Icon(_isPlaying ? Icons.stop : Icons.play_arrow),
+              tooltip: _isPlaying ? l10n.pause : l10n.playLabel,
+            ),
+            const SizedBox(width: 12),
+            Text(
+              '${_formatTime(_position)} / ${_formatTime(_duration)}',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const Spacer(),
+            // Etichetta segmento marcato (o indicazione che è attiva l'intera clip).
+            if (_inPoint != null || _outPoint != null)
+              Flexible(
+                child: Text(
+                  'In ${_formatTime(_inPoint ?? Duration.zero)} → '
+                  'Out ${_formatTime(_outPoint ?? _duration)}',
+                  style: const TextStyle(fontSize: 12),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              )
+            else
+              Flexible(
+                child: Text(
+                  l10n.editorWholeClip,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -731,6 +799,18 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
           icon: const Icon(Icons.content_paste),
           label: Text('${l10n.pasteClips} (${_clipboard.length})'),
         ),
+        if (_inPoint != null || _outPoint != null)
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () {
+              setState(() {
+                _inPoint = null;
+                _outPoint = null;
+              });
+              _refreshPreview();
+            },
+            icon: const Icon(Icons.restart_alt, size: 18),
+            label: Text(l10n.resetMarkers),
+          ),
       ],
     );
   }

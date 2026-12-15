@@ -1297,6 +1297,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectVideoClip => 'Select Video Clip';
 
   @override
+  String get editorWholeClip => 'Entire clip will be used';
+
+  @override
+  String get resetMarkers => 'Reset markers';
+
+  @override
   String get markStart => 'Mark start';
 
   @override

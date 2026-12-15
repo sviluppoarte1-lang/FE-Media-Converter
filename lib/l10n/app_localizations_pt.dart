@@ -1297,6 +1297,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get selectVideoClip => 'Escolher clipe de vídeo';
 
   @override
+  String get editorWholeClip => 'O clipe inteiro será usado';
+
+  @override
+  String get resetMarkers => 'Limpar marcadores';
+
+  @override
   String get markStart => 'Marcar início';
 
   @override
@@ -1417,7 +1423,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String outputNamingTokensHelp(Object date, Object ext, Object name, Object time) {
-    return 'Tokens disponiveis: $name nome do arquivo, $ext extensao, $date data, $time hora.';
+    return 'Tokens disponíveis: $name nome do arquivo, $ext extensão, $date data, $time hora.';
   }
 
   @override

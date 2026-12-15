@@ -1297,6 +1297,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get selectVideoClip => 'Video-Clip auswählen';
 
   @override
+  String get editorWholeClip => 'Das gesamte Clip wird verwendet';
+
+  @override
+  String get resetMarkers => 'Markierungen zurücksetzen';
+
+  @override
   String get markStart => 'Start markieren';
 
   @override
