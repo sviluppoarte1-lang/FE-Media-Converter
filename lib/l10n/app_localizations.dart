@@ -700,6 +700,18 @@ abstract class AppLocalizations {
   /// **'Version'**
   String get version;
 
+  /// No description provided for @whatsNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new in this version'**
+  String get whatsNewTitle;
+
+  /// No description provided for @changelogSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes and fixes'**
+  String get changelogSectionTitle;
+
   /// No description provided for @professionalMediaConversion.
   ///
   /// In en, this message translates to:

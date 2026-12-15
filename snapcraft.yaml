@@ -1,6 +1,6 @@
 name: fe-media-converter
 base: core24
-version: 2.0.6
+version: 2.1.0
 summary: Convert and enhance video, audio, and images with FFmpeg and optional AI tools
 description: |
   FE Media Converter (Video Converter Pro) is a desktop media toolkit for Linux.

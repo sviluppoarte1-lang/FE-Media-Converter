@@ -84,6 +84,8 @@
   "selectGpuType": "Sélectionner le type de carte graphique installée",
   "information": "Informations",
   "version": "Version",
+  "whatsNewTitle": "Nouveautés de cette version",
+  "changelogSectionTitle": "Modifications et corrections",
   "professionalMediaConversion": "Application professionnelle de conversion multimédia",
   "usesFfmpeg": "Utilise FFmpeg pour les conversions. Assurez-vous que FFmpeg est installé sur votre système.",
   "extractAudioOnly": "Extraire uniquement l'audio",

@@ -24,7 +24,7 @@ APP_RELEASE="$PKGREL"
 # Informazioni pacchetto
 APP_NAME="video-converter-pro"
 APP_DESCRIPTION="Un'applicazione professionale per conversione video, audio e immagini"
-APP_MAINTAINER="Marco Di Giangiacomo <marco@example.com>"
+APP_MAINTAINER="Marco Di Giangiacomo <marcodigiangiacomo@gmail.com>"
 APP_ARCH="x86_64"
 
 echo -e "${GREEN}=== Building .rpm package for $APP_NAME ===${NC}"

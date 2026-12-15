@@ -1,0 +1,24 @@
+FE Media Converter — 2.1.0 (December 2026)
+
+New features
+- Video Editor tab: play loaded clips, set In/Out markers at the playhead,
+  cut segments (lossless copy with re-encode fallback), copy/paste segments,
+  live frame preview of the current position.
+- Undo in the editor: revert marker changes, cuts and pastes up to 30 steps;
+  cutting restores the original clip in the selection when undone.
+- Startup banner reminding that the app is free, with a Close action and
+  automatic dismissal after 5 seconds.
+
+Improvements
+- Selected video clips from the main screen now open directly in the editor.
+- Timeline shows visible In/Out markers, a segment band and an "In → Out"
+  label; markers can be reset with one tap.
+- Editor adapts to small windows: preview scales to fit, controls stay
+  reachable without overflow on short or full-screen windows.
+- All expandable sections start collapsed at launch for a cleaner first run.
+
+Fixes
+- Queue row language now follows the language selected in the app settings.
+- Audio previews use the bundled FFmpeg/ffplay instead of the system PATH,
+  so they keep working on snap/AppImage/deb installs.
+- Obfuscated release builds and split debug symbols across all package scripts.

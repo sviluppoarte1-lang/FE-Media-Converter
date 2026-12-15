@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
@@ -420,29 +421,49 @@ class _ConversionTabState extends State<_ConversionTab> {
   Future<void> _showAboutDialog(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
 
+    String? changelogText;
+    try {
+      changelogText = await rootBundle.loadString('assets/changelog.txt');
+    } catch (_) {}
+
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.information),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('FE MEDIA CONVERTER', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text('${l10n.version}: 2.0.2'),
-            const SizedBox(height: 4),
-            Text('Created by: Marco Di Giangiacomo', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-            const SizedBox(height: 8),
-            SelectableText(
-              kAppRepositoryUrl,
-              style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
-            ),
-            const SizedBox(height: 8),
-            Text(l10n.professionalMediaConversion),
-            const SizedBox(height: 16),
-            Text(l10n.usesFfmpeg),
-          ],
+        content: SizedBox(
+          width: 480,
+          height: 420,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('FE MEDIA CONVERTER', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text('${l10n.version}: ${kAppVersion}'),
+              const SizedBox(height: 4),
+              Text('Created by: Marco Di Giangiacomo', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+              const SizedBox(height: 8),
+              SelectableText(
+                kAppRepositoryUrl,
+                style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.professionalMediaConversion),
+              const SizedBox(height: 4),
+              Text(l10n.usesFfmpeg),
+              if (changelogText != null) ...[
+                const Divider(),
+                Text(l10n.whatsNewTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Expanded(
+                  child: Scrollbar(
+                    child: SingleChildScrollView(
+                      child: SelectableText(changelogText),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
         actions: [
           TextButton(

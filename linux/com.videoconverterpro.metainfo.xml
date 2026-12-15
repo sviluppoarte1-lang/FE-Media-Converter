@@ -93,9 +93,16 @@
   </requires>
 
   <releases>
-    <release version="2.0.6" date="2026-12-10">
+    <release version="2.1.0" date="2026-12-15">
       <description>
-        <p>New segments (trim) with lossless copy or precise re-encode, frame extraction and GIF creation, image/video watermarks, saved presets and customizable output naming.</p>
+        <p>New Video Editor tab with player, In/Out markers and segment cutting; Undo for editor actions; startup banner reminding the app is free.</p>
+        <ul>
+          <li>Selected clips open directly in the editor from the main screen.</li>
+          <li>Timeline with visible markers, segment band and one-tap reset.</li>
+          <li>Editor adapts to small windows without overflow.</li>
+          <li>Expandable sections start collapsed at launch.</li>
+          <li>Audio previews use bundled FFmpeg/ffplay; obfuscated release builds.</li>
+        </ul>
       </description>
     </release>
   </releases>

@@ -33,6 +33,14 @@ Official repository: [https://github.com/sviluppoarte1-lang/Fe-Media-Converter](
 - Dependency check screen with guided FFmpeg install, in-app user guide,
   and a persistent application log for troubleshooting.
 
+## Video Editor
+
+A dedicated editor tab for trimming and cutting: play the clip, mark In/Out
+points at the playhead, cut the segment into a new file (stream copy when
+possible, re-encode otherwise), copy/paste segments across sessions and undo
+any action. Live frame preview follows the playhead; the timeline shows markers
+and the selected segment band.
+
 ## Video filters
 
 Denoise (strength, temporal, method), sharpening (unsharp mask, adaptive,

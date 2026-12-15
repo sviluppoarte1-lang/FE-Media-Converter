@@ -345,6 +345,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get version => 'Versión';
 
   @override
+  String get whatsNewTitle => 'Novedades de esta versión';
+
+  @override
+  String get changelogSectionTitle => 'Cambios y correcciones';
+
+  @override
   String get professionalMediaConversion => 'Aplicación profesional de conversión de medios';
 
   @override

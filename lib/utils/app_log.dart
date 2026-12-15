@@ -1,6 +1,9 @@
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 
+/// Versione dell'app: mostra in UI e metadati di packaging.
+const String kAppVersion = '2.1.0';
+
 /// URL ufficiale del progetto (AppStream, GNOME Software, schermata Informazioni).
 const String kAppRepositoryUrl =
     'https://github.com/sviluppoarte1-lang/Fe-Media-Converter';
