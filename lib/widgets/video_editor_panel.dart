@@ -61,6 +61,11 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
   final List<String> _clipboard = [];
   bool _busy = false;
 
+  // Undo: snapshot dello stato dell'editor prima di ogni azione che lo
+  // modifica (marcatori, taglio, incolla), così l'utente può tornare indietro.
+  static const int _maxUndoStack = 30;
+  final List<_EditorSnapshot> _undoStack = [];
+
   @override
   bool get wantKeepAlive => true;
 
@@ -338,6 +343,49 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
     }
   }
 
+  // ----------------------------------------------------------------Undo---
+
+  void _pushUndo() {
+    _undoStack.add(
+      _EditorSnapshot(
+        clipPath: _clipPath,
+        position: _position,
+        inPoint: _inPoint,
+        outPoint: _outPoint,
+        clipboard: List<String>.from(_clipboard),
+      ),
+    );
+    if (_undoStack.length > _maxUndoStack) {
+      _undoStack.removeAt(0);
+    }
+  }
+
+  Future<void> _undo() async {
+    if (_undoStack.isEmpty || _busy) return;
+    final snapshot = _undoStack.removeLast();
+    setState(() {
+      _clipboard.clear();
+      _clipboard.addAll(snapshot.clipboard);
+    });
+
+    // Se il taglie ha sostituito la clip sorgente, riporta anche la selezione
+    // principale al file originale e ricarica quello nell'editor.
+    if (snapshot.clipPath != null && snapshot.clipPath != _clipPath) {
+      final current = _clipPath;
+      if (current != null) {
+        widget.onClipReplacedInSelection?.call(current, snapshot.clipPath!);
+      }
+      await _loadClip(snapshot.clipPath!);
+    } else {
+      setState(() {
+        _position = snapshot.position;
+        _inPoint = snapshot.inPoint;
+        _outPoint = snapshot.outPoint;
+      });
+      _refreshPreview();
+    }
+  }
+
   // --------------------------------------------------------------Segment---
 
   Duration get _segmentStart => _inPoint ?? Duration.zero;
@@ -409,6 +457,7 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
   Future<void> _cutSegment() async {
     final l10n = AppLocalizations.of(context)!;
     if (_clipPath == null || !_segmentValid) return;
+    _pushUndo();
     setState(() => _busy = true);
     try {
       final baseDir = p.dirname(_clipPath!);
@@ -477,6 +526,7 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
       );
       return;
     }
+    _pushUndo();
 
     final pasted = List<String>.from(_clipboard);
     _clipboard.clear();
@@ -768,6 +818,7 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
       children: [
         OutlinedButton.icon(
           onPressed: _clipPath == null || !_segmentValid ? null : () {
+            _pushUndo();
             setState(() => _inPoint = _position);
           },
           icon: const Icon(Icons.bookmark_add_outlined, size: 18),
@@ -775,6 +826,7 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
         ),
         OutlinedButton.icon(
           onPressed: _clipPath == null || !_segmentValid ? null : () {
+            _pushUndo();
             setState(() => _outPoint = _position);
           },
           icon: const Icon(Icons.bookmark_remove_outlined, size: 18),
@@ -802,6 +854,7 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
         if (_inPoint != null || _outPoint != null)
           OutlinedButton.icon(
             onPressed: _busy ? null : () {
+              _pushUndo();
               setState(() {
                 _inPoint = null;
                 _outPoint = null;
@@ -811,7 +864,29 @@ class _VideoEditorPanelState extends State<VideoEditorPanel>
             icon: const Icon(Icons.restart_alt, size: 18),
             label: Text(l10n.resetMarkers),
           ),
+        OutlinedButton.icon(
+          onPressed: _undoStack.isEmpty || _busy ? null : _undo,
+          icon: const Icon(Icons.undo, size: 18),
+          label: Text(l10n.undo),
+        ),
       ],
     );
   }
+}
+
+/// Snapshot dello stato dell'editor per la funzione Undo.
+class _EditorSnapshot {
+  final String? clipPath;
+  final Duration position;
+  final Duration? inPoint;
+  final Duration? outPoint;
+  final List<String> clipboard;
+
+  const _EditorSnapshot({
+    required this.clipPath,
+    required this.position,
+    required this.inPoint,
+    required this.outPoint,
+    required this.clipboard,
+  });
 }

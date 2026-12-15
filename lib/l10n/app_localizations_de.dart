@@ -1246,6 +1246,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get donateNow => 'Jetzt spenden';
 
   @override
+  String get freeAppDonationPopup => 'Diese App ist kostenlos! Unterstütze ihre Entwicklung mit einer freiwilligen Spende. Danke!';
+
+  @override
   String get drunetModeLabel => 'DRUNet-Modus';
 
   @override
@@ -1295,6 +1298,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get selectVideoClip => 'Video-Clip auswählen';
+
+  @override
+  String get undo => 'Rückgängig';
+
+  @override
+  String get undoTooltip => 'Letzte Aktion im Editor rückgängig machen';
 
   @override
   String get editorWholeClip => 'Das gesamte Clip wird verwendet';

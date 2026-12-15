@@ -2434,6 +2434,12 @@ abstract class AppLocalizations {
   /// **'Donate Now'**
   String get donateNow;
 
+  /// No description provided for @freeAppDonationPopup.
+  ///
+  /// In en, this message translates to:
+  /// **'This app is free! Support its development with an optional donation. Thank you!'**
+  String get freeAppDonationPopup;
+
   /// No description provided for @drunetModeLabel.
   ///
   /// In en, this message translates to:
@@ -2535,6 +2541,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Video Clip'**
   String get selectVideoClip;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @undoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last action in the editor'**
+  String get undoTooltip;
 
   /// No description provided for @editorWholeClip.
   ///

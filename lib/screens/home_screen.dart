@@ -217,7 +217,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    
+
+    // All'avvio mostra un piccolo promemoria sulla gratuità dell'app,
+    // chiudibile a mano o automaticamente dopo 5 secondi.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showFreeAppPopup();
+    });
+
     if (widget.initialFiles != null && widget.initialFiles!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _handleInitialFiles().then((_) {
@@ -227,6 +233,30 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         });
       });
     }
+  }
+
+  void _showFreeAppPopup() {
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.favorite, color: Colors.redAccent, size: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(l10n.freeAppDonationPopup),
+            ),
+          ],
+        ),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: l10n.close,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          },
+        ),
+      ),
+    );
   }
   
   Future<void> _handleInitialFiles() async {

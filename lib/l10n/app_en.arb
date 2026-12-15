@@ -409,6 +409,7 @@
     }
   },
   "donateNow": "Donate Now",
+  "freeAppDonationPopup": "This app is free! Support its development with an optional donation. Thank you!",
   "drunetModeLabel": "DRUNet mode",
   "drunetModeDenoise": "Denoising",
   "drunetModeDeblur": "Deblur",
@@ -426,6 +427,8 @@
   "videoEditorTitle": "Video Editor",
   "editorNoClip": "No clip loaded. Select a video clip to start editing.",
   "selectVideoClip": "Select Video Clip",
+  "undo": "Undo",
+  "undoTooltip": "Undo the last action in the editor",
   "editorWholeClip": "Entire clip will be used",
   "resetMarkers": "Reset markers",
   "markStart": "Mark start",

@@ -371,6 +371,7 @@
     }
   },
   "donateNow": "Faire un don",
+  "freeAppDonationPopup": "Cette application est gratuite ! Soutenez son développement avec un don facultatif. Merci !",
   "drunetModeLabel": "Mode DRUNet",
   "drunetModeDenoise": "Débruitage",
   "drunetModeDeblur": "Défloutage",
@@ -388,6 +389,8 @@
   "videoEditorTitle": "Éditeur vidéo",
   "editorNoClip": "Aucun clip chargé. Sélectionnez un clip vidéo pour commencer à modifier.",
   "selectVideoClip": "Choisir un clip vidéo",
+  "undo": "Annuler",
+  "undoTooltip": "Annuler la dernière action dans l'éditeur",
   "editorWholeClip": "Le clip entier sera utilisé",
   "resetMarkers": "Réinitialiser les marqueurs",
   "markStart": "Marquer début",

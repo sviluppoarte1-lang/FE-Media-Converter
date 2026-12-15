@@ -371,6 +371,7 @@
     }
   },
   "donateNow": "Doar agora",
+  "freeAppDonationPopup": "Este app é gratuito! Apoie o seu desenvolvimento com uma doação opcional. Obrigado!",
   "drunetModeLabel": "Modo DRUNet",
   "drunetModeDenoise": "Redução de ruído",
   "drunetModeDeblur": "Redução de desfocagem",
@@ -388,6 +389,8 @@
   "videoEditorTitle": "Editor de vídeo",
   "editorNoClip": "Nenhum clipe carregado. Selecione um clipe de vídeo para começar a editar.",
   "selectVideoClip": "Escolher clipe de vídeo",
+  "undo": "Desfazer",
+  "undoTooltip": "Desfazer a última ação no editor",
   "editorWholeClip": "O clipe inteiro será usado",
   "resetMarkers": "Limpar marcadores",
   "markStart": "Marcar início",
