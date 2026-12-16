@@ -40,6 +40,11 @@
     <binary>fe-media-converter</binary>
   </provides>
   <releases>
+    <release version="2.1.1" date="2026-12-16">
+      <description>
+        <p>Bugfix: files opened with "Open with → FE Media Converter" from the desktop (Dolphin/Plasma) are now added to the selection, also when the app is already running.</p>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-15">
       <description>
         <p>New Video Editor tab with player, In/Out markers and segment cutting; Undo for editor actions; startup banner reminding the app is free.</p>

@@ -18,6 +18,7 @@ import 'package:video_converter_pro/widgets/models_download_dialog.dart';
 import 'package:video_converter_pro/widgets/python_env_setup_dialog.dart';
 import 'package:video_converter_pro/services/python_env_setup_service.dart';
 import 'package:video_converter_pro/utils/app_log.dart';
+import 'package:video_converter_pro/utils/open_file_listener.dart';
 
 /// Nota: in passato questa funzione ([applyNvidiaFixes]) rilevava i driver
 /// NVIDIA spawnavano `nvidia-smi`/`lspci` a ogni avvio e "applicavano" solo
@@ -85,36 +86,7 @@ void main() async {
           }
           
           if (result != null && result.isNotEmpty) {
-            initialFiles = <String>[];
-            for (final arg in result) {
-              if (arg is String) {
-                String filePath = arg;
-                
-                if (filePath.startsWith('file://')) {
-                  filePath = filePath.substring(7);
-                  filePath = Uri.decodeComponent(filePath);
-                }
-                
-                if (!filePath.startsWith('/')) {
-                  filePath = '${Directory.current.path}/$filePath';
-                }
-                
-                filePath = filePath.trim();
-                if (filePath.endsWith('/')) {
-                  filePath = filePath.substring(0, filePath.length - 1);
-                }
-                
-                final file = File(filePath);
-                if (await file.exists()) {
-                  initialFiles.add(filePath);
-                  if (kDebugMode) {
-                    appLog('File valido aggiunto: $filePath');
-                  }
-                } else if (kDebugMode) {
-                  appLog('File non trovato: $filePath');
-                }
-              }
-            }
+            initialFiles = OpenFileListener.normalizePaths(result.whereType<String>().toList());
             if (initialFiles.isEmpty) {
               initialFiles = null;
             } else if (kDebugMode) {
@@ -130,7 +102,13 @@ void main() async {
       }
 
       final settingsProvider = SettingsProvider(prefs);
-      
+
+      // Registra il listener push dei file aperti mentre l'app è già in
+      // esecuzione (es. "Apri con" da Dolphin su un'istanza attiva).
+      if (Platform.isLinux) {
+        OpenFileListener.instance.setup();
+      }
+
       runApp(
     MultiProvider(
       providers: [
@@ -147,6 +125,7 @@ void main() async {
       child: VideoConverterApp(
         dependencyStatus: dependencyStatus,
         initialFiles: initialFiles,
+        openedFilesStream: Platform.isLinux ? OpenFileListener.instance.filesStream : null,
         prefs: prefs,
       ),
     ),
@@ -162,11 +141,14 @@ void main() async {
 class VideoConverterApp extends StatefulWidget {
   final Future<Map<String, dynamic>> dependencyStatus;
   final List<String>? initialFiles;
+  /// Stream dei file arrivati mentre l'app era già in esecuzione ( forwarded
+  /// via DBus da un secondo processo avviato con "Apri con"). Null su non-Linux.
+  final Stream<List<String>>? openedFilesStream;
   /// Istanza SharedPreferences già caricata in [main]: la si riusa nei dialoghi
   /// di primo avvio invece di rileggerla da disco a ogni chiamata.
   final SharedPreferences prefs;
 
-  const VideoConverterApp({super.key, required this.dependencyStatus, this.initialFiles, required this.prefs});
+  const VideoConverterApp({super.key, required this.dependencyStatus, this.initialFiles, this.openedFilesStream, required this.prefs});
 
   @override
   State<VideoConverterApp> createState() => _VideoConverterAppState();
@@ -342,6 +324,7 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
                           builder: (context) => VideoConverterApp(
                             dependencyStatus: widget.dependencyStatus,
                             initialFiles: widget.initialFiles,
+                            openedFilesStream: widget.openedFilesStream,
                             prefs: _prefs,
                           ),
                         ),
@@ -392,7 +375,10 @@ class _VideoConverterAppState extends State<VideoConverterApp> {
           // l'avvio non resta più bloccato su I/O sequenziale.
           ? const _StartupSplash()
           : _dependencyStatus!['available'] == true
-              ? HomeScreen(initialFiles: widget.initialFiles)
+              ? HomeScreen(
+                  initialFiles: widget.initialFiles,
+                  openedFilesStream: widget.openedFilesStream,
+                )
               : DependencyCheckScreen(
                   dependencyStatus: _dependencyStatus!,
                   onRetry: () async {

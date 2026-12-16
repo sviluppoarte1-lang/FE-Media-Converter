@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import 'package:path/path.dart' as p;
@@ -204,8 +205,11 @@ class ConversionStateProvider with ChangeNotifier {
 
 class HomeScreen extends StatefulWidget {
   final List<String>? initialFiles;
-  
-  const HomeScreen({super.key, this.initialFiles});
+  /// Stream dei file arrivati mentre l'app era già in esecuzione (es. "Apri con"
+  /// da Dolphin su un'istanza attiva). Vengono aggiunti alla selezione corrente.
+  final Stream<List<String>>? openedFilesStream;
+
+  const HomeScreen({super.key, this.initialFiles, this.openedFilesStream});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -213,6 +217,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  StreamSubscription<List<String>>? _openedFilesSub;
 
   @override
   void initState() {
@@ -234,6 +239,47 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         });
       });
     }
+
+    // File arrivati dall'estero mentre l'app era già aperta: li aggiungiamo alla
+    // selezione invece di ignorarli (il bug "apri con non fa niente" nasceva
+    // proprio qui, lato nativo).
+    _openedFilesSub = widget.openedFilesStream?.listen((files) {
+      if (!mounted || files.isEmpty) return;
+      _addRuntimeFiles(files);
+    });
+  }
+
+  @override
+  void dispose() {
+    _openedFilesSub?.cancel();
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  /// Aggiunge file ricevuti a runtime alla selezione corrente, senza sovrascrivere
+  /// eventuali file già presenti di altro tipo (li aggiunge se compatibili).
+  void _addRuntimeFiles(List<String> newFiles) {
+    final conversionState = context.read<ConversionStateProvider>();
+    final existing = List<String>.from(conversionState.selectedFiles);
+
+    final filesToAdd = <String>[];
+    for (final filePath in newFiles) {
+      if (!existing.contains(filePath)) {
+        filesToAdd.add(filePath);
+      }
+    }
+    if (filesToAdd.isEmpty) return;
+
+    conversionState.setSelectedFiles([...existing, ...filesToAdd]);
+    setState(() {});
+
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.filesSelected(filesToAdd.length)),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _showFreeAppPopup() {
@@ -339,12 +385,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     }
     
     return MediaType.video;
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   @override

@@ -3,6 +3,17 @@
 All notable changes to FE Media Converter are documented here.
 Version numbers refer to `pubspec.yaml` / `snapcraft.yaml`.
 
+## 2.1.1
+
+### Fixed
+
+- **"Open with → FE Media Converter" from the desktop now loads the file**:
+  the GTK application was registered as non-unique, so a second process was
+  spawned when the app was already running and the file path never reached
+  Flutter. The app is now a single-instance application with
+  `G_APPLICATION_HANDLES_OPEN`: paths are forwarded to the running instance
+  over DBus and pushed to the UI in real time (also while it is starting).
+
 ## 2.1.0
 
 ### Added

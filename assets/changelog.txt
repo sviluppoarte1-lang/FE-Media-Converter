@@ -1,3 +1,10 @@
+FE Media Converter — 2.1.1 (December 2026)
+
+Fixes
+- "Open with → FE Media Converter" from the desktop now adds the selected
+  file to the conversion list, also when the app is already running (the GTK
+  app is single-instance and forwards files over DBus).
+
 FE Media Converter — 2.1.0 (December 2026)
 
 New features

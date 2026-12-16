@@ -2,7 +2,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 
 /// Versione dell'app: mostra in UI e metadati di packaging.
-const String kAppVersion = '2.1.0';
+const String kAppVersion = '2.1.1';
 
 /// URL ufficiale del progetto (AppStream, GNOME Software, schermata Informazioni).
 const String kAppRepositoryUrl =
